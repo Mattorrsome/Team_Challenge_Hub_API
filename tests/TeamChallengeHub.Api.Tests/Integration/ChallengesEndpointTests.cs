@@ -119,10 +119,28 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
         var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
 
-        var draftResponse = await _client.PostAsync($"/api/challenges/{created!.Id}/draft-solution-options", null);
+        var updateResponse = await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}",
+            new UpdateChallengeRequest("Slow deploys", "Problem: Slow deployments impact team productivity."));
+        updateResponse.EnsureSuccessStatusCode();
+
+        var draftResponse = await _client.PostAsync($"/api/challenges/{created.Id}/draft-solution-options", null);
         draftResponse.EnsureSuccessStatusCode();
         var draft = await draftResponse.Content.ReadFromJsonAsync<DraftSolutionOptionsResponse>();
 
         Assert.InRange(draft!.Options.Count, 2, 3);
+    }
+
+    [Fact]
+    public async Task DraftSolutionOptions_without_problem_statement_returns_400()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        var draftResponse = await _client.PostAsync($"/api/challenges/{created!.Id}/draft-solution-options", null);
+        Assert.Equal(HttpStatusCode.BadRequest, draftResponse.StatusCode);
     }
 }

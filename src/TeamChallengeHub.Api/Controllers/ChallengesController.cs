@@ -65,9 +65,9 @@ public class ChallengesController : ControllerBase
     {
         var challenge = await _challengeService.GetByIdAsync(id);
         if (challenge is null) return NotFound();
+        if (challenge.ProblemStatement is null) return BadRequest(new { error = "Challenge has no accepted problem statement yet." });
 
-        var input = challenge.ProblemStatement ?? challenge.RawNotes;
-        var options = await _aiDraftService.DraftSolutionOptionsAsync(input);
+        var options = await _aiDraftService.DraftSolutionOptionsAsync(challenge.ProblemStatement);
         return Ok(new DraftSolutionOptionsResponse(options));
     }
 
