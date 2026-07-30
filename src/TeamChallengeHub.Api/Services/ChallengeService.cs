@@ -58,7 +58,7 @@ public class ChallengeService : IChallengeService
 
     public async Task<Challenge?> UpdateAsync(int id, string title, string? problemStatement)
     {
-        var challenge = await _db.Challenges.FindAsync(id);
+        var challenge = await _db.Challenges.Include(c => c.Options).FirstOrDefaultAsync(c => c.Id == id);
         if (challenge is null) return null;
 
         challenge.Title = title;
