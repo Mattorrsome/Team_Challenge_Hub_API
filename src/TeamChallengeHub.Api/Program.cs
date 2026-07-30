@@ -12,7 +12,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IAiDraftService, MockAiDraftService>();
 builder.Services.AddScoped<IChallengeService, ChallengeService>();
 
-var allowedOrigin = builder.Configuration["AllowedOrigin"]!;
+var allowedOrigin = builder.Configuration["AllowedOrigin"] ?? "http://localhost:4200";
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
@@ -20,6 +20,9 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 
 app.UseHttpsRedirection();
 app.UseCors("AllowFrontend");
