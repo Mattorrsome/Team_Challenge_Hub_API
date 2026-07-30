@@ -3,17 +3,17 @@ using System.ComponentModel.DataAnnotations;
 namespace TeamChallengeHub.Api.DTOs;
 
 public record CreateChallengeRequest(
-    [property: Required, MaxLength(200)] string Title,
-    [property: Required] string RawNotes
+    [Required, MaxLength(200)] string Title,
+    [Required] string RawNotes
 );
 
 public record UpdateChallengeRequest(
-    [property: Required, MaxLength(200)] string Title,
+    [Required, MaxLength(200)] string Title,
     string? ProblemStatement
 );
 
 public record StatusUpdateRequest(
-    [property: Required] string Status
+    [Required] string Status
 );
 
 public record ChallengeDto(

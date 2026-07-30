@@ -1,0 +1,59 @@
+using Microsoft.AspNetCore.Mvc;
+using TeamChallengeHub.Api.Data.Entities;
+using TeamChallengeHub.Api.DTOs;
+using TeamChallengeHub.Api.Filters;
+using TeamChallengeHub.Api.Services;
+
+namespace TeamChallengeHub.Api.Controllers;
+
+[ApiController]
+[Route("api/challenges")]
+public class ChallengesController : ControllerBase
+{
+    private readonly IChallengeService _challengeService;
+
+    public ChallengesController(IChallengeService challengeService) => _challengeService = challengeService;
+
+    [HttpGet]
+    public async Task<ActionResult<List<ChallengeDto>>> GetAll([FromQuery] ChallengeStatus? status)
+    {
+        var challenges = await _challengeService.GetAllAsync(status);
+        return Ok(challenges.Select(ToDto));
+    }
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<ChallengeDto>> GetById(int id)
+    {
+        var challenge = await _challengeService.GetByIdAsync(id);
+        return challenge is null ? NotFound() : Ok(ToDto(challenge));
+    }
+
+    [HttpPost]
+    [RequireUserId]
+    public async Task<ActionResult<ChallengeDto>> Create(CreateChallengeRequest request)
+    {
+        var userId = (int)HttpContext.Items["UserId"]!;
+        var challenge = await _challengeService.CreateAsync(request.Title, request.RawNotes, userId);
+        return CreatedAtAction(nameof(GetById), new { id = challenge.Id }, ToDto(challenge));
+    }
+
+    [HttpPut("{id}")]
+    [RequireUserId]
+    public async Task<ActionResult<ChallengeDto>> Update(int id, UpdateChallengeRequest request)
+    {
+        var challenge = await _challengeService.UpdateAsync(id, request.Title, request.ProblemStatement);
+        return challenge is null ? NotFound() : Ok(ToDto(challenge));
+    }
+
+    private static ChallengeDto ToDto(Challenge challenge) => new(
+        challenge.Id,
+        challenge.Title,
+        challenge.RawNotes,
+        challenge.ProblemStatement,
+        challenge.Status.ToString(),
+        challenge.SubmittedByUserId,
+        challenge.CreatedAt,
+        challenge.UpdatedAt,
+        challenge.Options.Select(o => new SolutionOptionDto(o.Id, o.Text, o.IsSelected, o.CreatedAt)).ToList()
+    );
+}
