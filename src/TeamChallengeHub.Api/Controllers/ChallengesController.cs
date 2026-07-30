@@ -72,6 +72,7 @@ public class ChallengesController : ControllerBase
     }
 
     [HttpPost("{id}/options")]
+    [RequireUserId]
     public async Task<ActionResult<SolutionOptionDto>> AddOption(int id, CreateSolutionOptionRequest request)
     {
         var option = await _challengeService.AddOptionAsync(id, request.Text);
@@ -82,6 +83,7 @@ public class ChallengesController : ControllerBase
     }
 
     [HttpPut("{id}/options/{optionId}/select")]
+    [RequireUserId]
     public async Task<ActionResult<ChallengeDto>> SelectOption(int id, int optionId)
     {
         var (success, error) = await _challengeService.SelectOptionAsync(id, optionId);
@@ -96,6 +98,7 @@ public class ChallengesController : ControllerBase
     }
 
     [HttpPut("{id}/status")]
+    [RequireUserId]
     public async Task<ActionResult<ChallengeDto>> UpdateStatus(int id, StatusUpdateRequest request)
     {
         if (!Enum.TryParse<ChallengeStatus>(request.Status, out var newStatus))

@@ -218,4 +218,15 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
+
+    [Fact]
+    public async Task AddOption_without_user_header_returns_400()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+
+        var response = await _client.PostAsJsonAsync("/api/challenges/1/options",
+            new CreateSolutionOptionRequest("Option A"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }
