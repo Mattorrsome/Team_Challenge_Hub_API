@@ -1,11 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using TeamChallengeHub.Api.Data;
+using TeamChallengeHub.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
+builder.Services.AddScoped<IAiDraftService, MockAiDraftService>();
 
 var app = builder.Build();
 
