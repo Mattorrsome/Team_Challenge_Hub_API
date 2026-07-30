@@ -176,6 +176,39 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
         reviewResponse.EnsureSuccessStatusCode();
         var afterReview = await reviewResponse.Content.ReadFromJsonAsync<ChallengeDto>();
         Assert.Equal("InReview", afterReview!.Status);
+
+        var approveResponse = await _client.PutAsJsonAsync($"/api/challenges/{created.Id}/status",
+            new StatusUpdateRequest("Approved"));
+        approveResponse.EnsureSuccessStatusCode();
+        var afterApprove = await approveResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+        Assert.Equal("Approved", afterApprove!.Status);
+    }
+
+    [Fact]
+    public async Task InReview_challenge_can_transition_to_Rejected()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}",
+            new UpdateChallengeRequest("Slow deploys", "Problem: Deploys take too long."));
+
+        var optionResponse = await _client.PostAsJsonAsync($"/api/challenges/{created.Id}/options",
+            new CreateSolutionOptionRequest("Option A: add caching."));
+        var option = await optionResponse.Content.ReadFromJsonAsync<SolutionOptionDto>();
+
+        await _client.PutAsync($"/api/challenges/{created.Id}/options/{option!.Id}/select", null);
+        await _client.PutAsJsonAsync($"/api/challenges/{created.Id}/status", new StatusUpdateRequest("InReview"));
+
+        var rejectResponse = await _client.PutAsJsonAsync($"/api/challenges/{created.Id}/status",
+            new StatusUpdateRequest("Rejected"));
+        rejectResponse.EnsureSuccessStatusCode();
+        var afterReject = await rejectResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+        Assert.Equal("Rejected", afterReject!.Status);
     }
 
     [Fact]
@@ -228,5 +261,89 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
             new CreateSolutionOptionRequest("Option A"));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AddOption_while_challenge_is_still_Submitted_returns_409()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+        Assert.Equal("Submitted", created!.Status);
+
+        var response = await _client.PostAsJsonAsync($"/api/challenges/{created.Id}/options",
+            new CreateSolutionOptionRequest("Option A"));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AddOption_after_challenge_is_in_review_returns_409()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}",
+            new UpdateChallengeRequest("Slow deploys", "Problem: Deploys take too long."));
+
+        var optionResponse = await _client.PostAsJsonAsync($"/api/challenges/{created.Id}/options",
+            new CreateSolutionOptionRequest("Option A: add caching."));
+        var option = await optionResponse.Content.ReadFromJsonAsync<SolutionOptionDto>();
+
+        await _client.PutAsync($"/api/challenges/{created.Id}/options/{option!.Id}/select", null);
+        await _client.PutAsJsonAsync($"/api/challenges/{created.Id}/status", new StatusUpdateRequest("InReview"));
+
+        var response = await _client.PostAsJsonAsync($"/api/challenges/{created.Id}/options",
+            new CreateSolutionOptionRequest("Option B: too late."));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_with_out_of_range_numeric_status_returns_400()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        var response = await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}/status",
+            new StatusUpdateRequest("99"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetAll_filters_by_status_and_unfiltered_returns_all()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var submittedResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Submitted challenge", "Notes A."));
+        var submitted = await submittedResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        var draftedResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Drafted challenge", "Notes B."));
+        var drafted = await draftedResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+        await _client.PutAsJsonAsync($"/api/challenges/{drafted!.Id}",
+            new UpdateChallengeRequest("Drafted challenge", "Problem: notes B drafted."));
+
+        var filteredResponse = (await _client.GetFromJsonAsync<List<ChallengeDto>>("/api/challenges?status=Submitted"))!;
+        Assert.Contains(filteredResponse, c => c.Id == submitted!.Id);
+        Assert.DoesNotContain(filteredResponse, c => c.Id == drafted.Id);
+
+        var allResponse = (await _client.GetFromJsonAsync<List<ChallengeDto>>("/api/challenges"))!;
+        Assert.Contains(allResponse, c => c.Id == submitted!.Id);
+        Assert.Contains(allResponse, c => c.Id == drafted.Id);
     }
 }

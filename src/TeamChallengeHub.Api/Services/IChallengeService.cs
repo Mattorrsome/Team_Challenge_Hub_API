@@ -8,7 +8,7 @@ public interface IChallengeService
     Task<Challenge?> GetByIdAsync(int id);
     Task<List<Challenge>> GetAllAsync(ChallengeStatus? status);
     Task<Challenge?> UpdateAsync(int id, string title, string? problemStatement);
-    Task<SolutionOption?> AddOptionAsync(int challengeId, string text);
+    Task<(SolutionOption? Option, string? Error)> AddOptionAsync(int challengeId, string text);
     Task<(bool Success, string? Error)> SelectOptionAsync(int challengeId, int optionId);
     Task<(bool Success, string? Error)> UpdateStatusAsync(int challengeId, ChallengeStatus newStatus);
     bool TransitionStatus(Challenge challenge, ChallengeStatus newStatus);

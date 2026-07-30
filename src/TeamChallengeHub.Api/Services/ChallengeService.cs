@@ -74,20 +74,23 @@ public class ChallengeService : IChallengeService
         return challenge;
     }
 
-    public async Task<SolutionOption?> AddOptionAsync(int challengeId, string text)
+    public async Task<(SolutionOption? Option, string? Error)> AddOptionAsync(int challengeId, string text)
     {
         var challenge = await _db.Challenges.Include(c => c.Options)
             .FirstOrDefaultAsync(c => c.Id == challengeId);
-        if (challenge is null) return null;
+        if (challenge is null) return (null, "Challenge not found");
+
+        if (challenge.Status != ChallengeStatus.ProblemStatementDrafted && challenge.Status != ChallengeStatus.OptionsDrafted)
+            return (null, $"Cannot add an option while challenge is {challenge.Status}");
 
         var option = new SolutionOption { ChallengeId = challengeId, Text = text, CreatedAt = DateTime.UtcNow };
         challenge.Options.Add(option);
 
-        if (challenge.Options.Count == 1 && challenge.Status == ChallengeStatus.ProblemStatementDrafted)
+        if (challenge.Status == ChallengeStatus.ProblemStatementDrafted)
             TransitionStatus(challenge, ChallengeStatus.OptionsDrafted);
 
         await _db.SaveChangesAsync();
-        return option;
+        return (option, null);
     }
 
     public async Task<(bool Success, string? Error)> SelectOptionAsync(int challengeId, int optionId)

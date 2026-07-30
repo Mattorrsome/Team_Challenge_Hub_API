@@ -23,7 +23,7 @@ public class ChallengesController : ControllerBase
     public async Task<ActionResult<List<ChallengeDto>>> GetAll([FromQuery] ChallengeStatus? status)
     {
         var challenges = await _challengeService.GetAllAsync(status);
-        return Ok(challenges.Select(ToDto));
+        return Ok(challenges.Select(ToDto).ToList());
     }
 
     [HttpGet("{id}")]
@@ -75,8 +75,12 @@ public class ChallengesController : ControllerBase
     [RequireUserId]
     public async Task<ActionResult<SolutionOptionDto>> AddOption(int id, CreateSolutionOptionRequest request)
     {
-        var option = await _challengeService.AddOptionAsync(id, request.Text);
-        if (option is null) return NotFound();
+        var (option, error) = await _challengeService.AddOptionAsync(id, request.Text);
+        if (option is null)
+        {
+            if (error == "Challenge not found") return NotFound();
+            return Conflict(new { error });
+        }
 
         return CreatedAtAction(nameof(GetById), new { id },
             new SolutionOptionDto(option.Id, option.Text, option.IsSelected, option.CreatedAt));
@@ -101,7 +105,7 @@ public class ChallengesController : ControllerBase
     [RequireUserId]
     public async Task<ActionResult<ChallengeDto>> UpdateStatus(int id, StatusUpdateRequest request)
     {
-        if (!Enum.TryParse<ChallengeStatus>(request.Status, out var newStatus))
+        if (!Enum.TryParse<ChallengeStatus>(request.Status, out var newStatus) || !Enum.IsDefined(newStatus))
             return BadRequest(new { error = $"Unknown status: {request.Status}" });
 
         var (success, error) = await _challengeService.UpdateStatusAsync(id, newStatus);
