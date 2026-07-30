@@ -90,12 +90,17 @@ public class ChallengeService : IChallengeService
         return option;
     }
 
-    public async Task<bool> SelectOptionAsync(int challengeId, int optionId)
+    public async Task<(bool Success, string? Error)> SelectOptionAsync(int challengeId, int optionId)
     {
         var challenge = await _db.Challenges.Include(c => c.Options)
             .FirstOrDefaultAsync(c => c.Id == challengeId);
-        var option = challenge?.Options.FirstOrDefault(o => o.Id == optionId);
-        if (challenge is null || option is null) return false;
+        if (challenge is null) return (false, "Challenge not found");
+
+        var option = challenge.Options.FirstOrDefault(o => o.Id == optionId);
+        if (option is null) return (false, "Option not found");
+
+        if (challenge.Status != ChallengeStatus.OptionsDrafted && challenge.Status != ChallengeStatus.OptionSelected)
+            return (false, $"Cannot select an option while challenge is {challenge.Status}");
 
         foreach (var o in challenge.Options) o.IsSelected = o.Id == optionId;
 
@@ -103,7 +108,7 @@ public class ChallengeService : IChallengeService
             TransitionStatus(challenge, ChallengeStatus.OptionSelected);
 
         await _db.SaveChangesAsync();
-        return true;
+        return (true, null);
     }
 
     public async Task<(bool Success, string? Error)> UpdateStatusAsync(int challengeId, ChallengeStatus newStatus)
