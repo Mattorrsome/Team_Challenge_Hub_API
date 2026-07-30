@@ -574,12 +574,12 @@ git commit -m "feat: add mock AI drafting service"
       Task<List<Challenge>> GetAllAsync(ChallengeStatus? status);
       Task<Challenge?> UpdateAsync(int id, string title, string? problemStatement);
       Task<SolutionOption?> AddOptionAsync(int challengeId, string text);
-      Task<bool> SelectOptionAsync(int challengeId, int optionId);
+      Task<(bool Success, string? Error)> SelectOptionAsync(int challengeId, int optionId);
       Task<(bool Success, string? Error)> UpdateStatusAsync(int challengeId, ChallengeStatus newStatus);
       bool TransitionStatus(Challenge challenge, ChallengeStatus newStatus);
   }
   ```
-  registered in DI as `IChallengeService -> ChallengeService`. `TransitionStatus` mutates `challenge.Status`/`challenge.UpdatedAt` in place and returns `true` on success; it does not call `SaveChangesAsync` — the calling method owns the save.
+  registered in DI as `IChallengeService -> ChallengeService`. `TransitionStatus` mutates `challenge.Status`/`challenge.UpdatedAt` in place and returns `true` on success; it does not call `SaveChangesAsync` — the calling method owns the save. `SelectOptionAsync` only allows selection while the challenge is `OptionsDrafted` or `OptionSelected` (i.e. before it has moved into review) — outside that window it returns `(false, "Cannot select an option while challenge is {status}")` without mutating anything, so a challenge that's already `InReview`/`Approved`/`Rejected` can't have its selected option silently changed.
 
 - [ ] **Step 1: Write the failing unit tests for `TransitionStatus`**
 
@@ -753,12 +753,17 @@ public class ChallengeService : IChallengeService
         return option;
     }
 
-    public async Task<bool> SelectOptionAsync(int challengeId, int optionId)
+    public async Task<(bool Success, string? Error)> SelectOptionAsync(int challengeId, int optionId)
     {
         var challenge = await _db.Challenges.Include(c => c.Options)
             .FirstOrDefaultAsync(c => c.Id == challengeId);
-        var option = challenge?.Options.FirstOrDefault(o => o.Id == optionId);
-        if (challenge is null || option is null) return false;
+        if (challenge is null) return (false, "Challenge not found");
+
+        var option = challenge.Options.FirstOrDefault(o => o.Id == optionId);
+        if (option is null) return (false, "Option not found");
+
+        if (challenge.Status != ChallengeStatus.OptionsDrafted && challenge.Status != ChallengeStatus.OptionSelected)
+            return (false, $"Cannot select an option while challenge is {challenge.Status}");
 
         foreach (var o in challenge.Options) o.IsSelected = o.Id == optionId;
 
@@ -766,7 +771,7 @@ public class ChallengeService : IChallengeService
             TransitionStatus(challenge, ChallengeStatus.OptionSelected);
 
         await _db.SaveChangesAsync();
-        return true;
+        return (true, null);
     }
 
     public async Task<(bool Success, string? Error)> UpdateStatusAsync(int challengeId, ChallengeStatus newStatus)
@@ -1248,7 +1253,7 @@ git commit -m "feat: add read-only AI draft endpoints"
 
 **Interfaces:**
 - Consumes: `IChallengeService.AddOptionAsync`/`SelectOptionAsync`/`UpdateStatusAsync` ([[Task 5]]), `CreateSolutionOptionRequest`/`StatusUpdateRequest` ([[Task 3]]).
-- Produces: `POST /api/challenges/{id}/options -> 201 SolutionOptionDto`, `PUT /api/challenges/{id}/options/{optionId}/select -> 200 ChallengeDto`, `PUT /api/challenges/{id}/status -> 200 ChallengeDto | 409`.
+- Produces: `POST /api/challenges/{id}/options -> 201 SolutionOptionDto`, `PUT /api/challenges/{id}/options/{optionId}/select -> 200 ChallengeDto | 404 | 409`, `PUT /api/challenges/{id}/status -> 200 ChallengeDto | 409`. `SelectOptionAsync` now returns `(bool Success, string? Error)` (see [[Task 5]]) — "Challenge not found"/"Option not found" map to 404, any other error (invalid status window) maps to 409.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -1304,11 +1309,36 @@ public async Task Status_transition_to_disallowed_state_returns_409()
 
     Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
 }
+
+[Fact]
+public async Task Selecting_option_after_challenge_is_in_review_returns_409()
+{
+    _client.DefaultRequestHeaders.Remove("X-User-Id");
+    _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+    var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+        new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+    var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+    await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}",
+        new UpdateChallengeRequest("Slow deploys", "Problem: Deploys take too long."));
+
+    var optionResponse = await _client.PostAsJsonAsync($"/api/challenges/{created.Id}/options",
+        new CreateSolutionOptionRequest("Option A: add caching."));
+    var option = await optionResponse.Content.ReadFromJsonAsync<SolutionOptionDto>();
+
+    await _client.PutAsync($"/api/challenges/{created.Id}/options/{option!.Id}/select", null);
+    await _client.PutAsJsonAsync($"/api/challenges/{created.Id}/status", new StatusUpdateRequest("InReview"));
+
+    var response = await _client.PutAsync($"/api/challenges/{created.Id}/options/{option.Id}/select", null);
+
+    Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+}
 ```
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `dotnet test --filter "Full_flow_add_option_select_it_then_transition_through_review|Status_transition_to_disallowed_state_returns_409"`
+Run: `dotnet test --filter "Full_flow_add_option_select_it_then_transition_through_review|Status_transition_to_disallowed_state_returns_409|Selecting_option_after_challenge_is_in_review_returns_409"`
 Expected: FAIL — 404, actions don't exist yet.
 
 - [ ] **Step 3: Add the options/select/status actions**
@@ -1329,8 +1359,12 @@ public async Task<ActionResult<SolutionOptionDto>> AddOption(int id, CreateSolut
 [HttpPut("{id}/options/{optionId}/select")]
 public async Task<ActionResult<ChallengeDto>> SelectOption(int id, int optionId)
 {
-    var success = await _challengeService.SelectOptionAsync(id, optionId);
-    if (!success) return NotFound();
+    var (success, error) = await _challengeService.SelectOptionAsync(id, optionId);
+    if (!success)
+    {
+        if (error is "Challenge not found" or "Option not found") return NotFound();
+        return Conflict(new { error });
+    }
 
     var challenge = await _challengeService.GetByIdAsync(id);
     return Ok(ToDto(challenge!));
@@ -1356,7 +1390,7 @@ public async Task<ActionResult<ChallengeDto>> UpdateStatus(int id, StatusUpdateR
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `dotnet test --filter "Full_flow_add_option_select_it_then_transition_through_review|Status_transition_to_disallowed_state_returns_409"`
+Run: `dotnet test --filter "Full_flow_add_option_select_it_then_transition_through_review|Status_transition_to_disallowed_state_returns_409|Selecting_option_after_challenge_is_in_review_returns_409"`
 Expected: PASS
 
 - [ ] **Step 5: Run the full test suite**
