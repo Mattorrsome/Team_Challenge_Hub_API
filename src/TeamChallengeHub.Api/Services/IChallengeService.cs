@@ -1,0 +1,15 @@
+using TeamChallengeHub.Api.Data.Entities;
+
+namespace TeamChallengeHub.Api.Services;
+
+public interface IChallengeService
+{
+    Task<Challenge> CreateAsync(string title, string rawNotes, int submittedByUserId);
+    Task<Challenge?> GetByIdAsync(int id);
+    Task<List<Challenge>> GetAllAsync(ChallengeStatus? status);
+    Task<Challenge?> UpdateAsync(int id, string title, string? problemStatement);
+    Task<SolutionOption?> AddOptionAsync(int challengeId, string text);
+    Task<bool> SelectOptionAsync(int challengeId, int optionId);
+    Task<(bool Success, string? Error)> UpdateStatusAsync(int challengeId, ChallengeStatus newStatus);
+    bool TransitionStatus(Challenge challenge, ChallengeStatus newStatus);
+}
