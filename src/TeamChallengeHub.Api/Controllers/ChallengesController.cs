@@ -11,8 +11,13 @@ namespace TeamChallengeHub.Api.Controllers;
 public class ChallengesController : ControllerBase
 {
     private readonly IChallengeService _challengeService;
+    private readonly IAiDraftService _aiDraftService;
 
-    public ChallengesController(IChallengeService challengeService) => _challengeService = challengeService;
+    public ChallengesController(IChallengeService challengeService, IAiDraftService aiDraftService)
+    {
+        _challengeService = challengeService;
+        _aiDraftService = aiDraftService;
+    }
 
     [HttpGet]
     public async Task<ActionResult<List<ChallengeDto>>> GetAll([FromQuery] ChallengeStatus? status)
@@ -43,6 +48,27 @@ public class ChallengesController : ControllerBase
     {
         var challenge = await _challengeService.UpdateAsync(id, request.Title, request.ProblemStatement);
         return challenge is null ? NotFound() : Ok(ToDto(challenge));
+    }
+
+    [HttpPost("{id}/draft-problem-statement")]
+    public async Task<ActionResult<DraftProblemStatementResponse>> DraftProblemStatement(int id)
+    {
+        var challenge = await _challengeService.GetByIdAsync(id);
+        if (challenge is null) return NotFound();
+
+        var draft = await _aiDraftService.DraftProblemStatementAsync(challenge.RawNotes);
+        return Ok(new DraftProblemStatementResponse(draft));
+    }
+
+    [HttpPost("{id}/draft-solution-options")]
+    public async Task<ActionResult<DraftSolutionOptionsResponse>> DraftSolutionOptions(int id)
+    {
+        var challenge = await _challengeService.GetByIdAsync(id);
+        if (challenge is null) return NotFound();
+
+        var input = challenge.ProblemStatement ?? challenge.RawNotes;
+        var options = await _aiDraftService.DraftSolutionOptionsAsync(input);
+        return Ok(new DraftSolutionOptionsResponse(options));
     }
 
     private static ChallengeDto ToDto(Challenge challenge) => new(

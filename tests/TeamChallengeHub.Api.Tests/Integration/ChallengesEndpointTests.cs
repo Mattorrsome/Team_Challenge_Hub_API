@@ -87,4 +87,42 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
         var option = Assert.Single(updated!.Options);
         Assert.Equal("Option A", option.Text);
     }
+
+    [Fact]
+    public async Task DraftProblemStatement_returns_draft_without_persisting()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long. This blocks hotfixes."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        var draftResponse = await _client.PostAsync($"/api/challenges/{created!.Id}/draft-problem-statement", null);
+        draftResponse.EnsureSuccessStatusCode();
+        var draft = await draftResponse.Content.ReadFromJsonAsync<DraftProblemStatementResponse>();
+
+        Assert.Contains("Problem:", draft!.ProblemStatement);
+
+        var refetched = await _client.GetFromJsonAsync<ChallengeDto>($"/api/challenges/{created.Id}");
+        Assert.Null(refetched!.ProblemStatement);
+        Assert.Equal("Submitted", refetched.Status);
+    }
+
+    [Fact]
+    public async Task DraftSolutionOptions_returns_two_to_three_options()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        var draftResponse = await _client.PostAsync($"/api/challenges/{created!.Id}/draft-solution-options", null);
+        draftResponse.EnsureSuccessStatusCode();
+        var draft = await draftResponse.Content.ReadFromJsonAsync<DraftSolutionOptionsResponse>();
+
+        Assert.InRange(draft!.Options.Count, 2, 3);
+    }
 }
