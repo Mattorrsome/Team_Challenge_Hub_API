@@ -143,4 +143,79 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
         var draftResponse = await _client.PostAsync($"/api/challenges/{created!.Id}/draft-solution-options", null);
         Assert.Equal(HttpStatusCode.BadRequest, draftResponse.StatusCode);
     }
+
+    [Fact]
+    public async Task Full_flow_add_option_select_it_then_transition_through_review()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}",
+            new UpdateChallengeRequest("Slow deploys", "Problem: Deploys take too long."));
+
+        var optionResponse = await _client.PostAsJsonAsync($"/api/challenges/{created.Id}/options",
+            new CreateSolutionOptionRequest("Option A: add caching."));
+        optionResponse.EnsureSuccessStatusCode();
+        var option = await optionResponse.Content.ReadFromJsonAsync<SolutionOptionDto>();
+
+        var afterOption = await _client.GetFromJsonAsync<ChallengeDto>($"/api/challenges/{created.Id}");
+        Assert.Equal("OptionsDrafted", afterOption!.Status);
+
+        var selectResponse = await _client.PutAsync($"/api/challenges/{created.Id}/options/{option!.Id}/select", null);
+        selectResponse.EnsureSuccessStatusCode();
+        var afterSelect = await selectResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+        Assert.Equal("OptionSelected", afterSelect!.Status);
+        Assert.True(afterSelect.Options.Single(o => o.Id == option.Id).IsSelected);
+
+        var reviewResponse = await _client.PutAsJsonAsync($"/api/challenges/{created.Id}/status",
+            new StatusUpdateRequest("InReview"));
+        reviewResponse.EnsureSuccessStatusCode();
+        var afterReview = await reviewResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+        Assert.Equal("InReview", afterReview!.Status);
+    }
+
+    [Fact]
+    public async Task Status_transition_to_disallowed_state_returns_409()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        var response = await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}/status",
+            new StatusUpdateRequest("Approved"));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Selecting_option_after_challenge_is_in_review_returns_409()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}",
+            new UpdateChallengeRequest("Slow deploys", "Problem: Deploys take too long."));
+
+        var optionResponse = await _client.PostAsJsonAsync($"/api/challenges/{created.Id}/options",
+            new CreateSolutionOptionRequest("Option A: add caching."));
+        var option = await optionResponse.Content.ReadFromJsonAsync<SolutionOptionDto>();
+
+        await _client.PutAsync($"/api/challenges/{created.Id}/options/{option!.Id}/select", null);
+        await _client.PutAsJsonAsync($"/api/challenges/{created.Id}/status", new StatusUpdateRequest("InReview"));
+
+        var response = await _client.PutAsync($"/api/challenges/{created.Id}/options/{option.Id}/select", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
 }

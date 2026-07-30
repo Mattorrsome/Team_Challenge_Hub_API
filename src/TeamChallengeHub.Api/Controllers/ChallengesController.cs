@@ -71,6 +71,47 @@ public class ChallengesController : ControllerBase
         return Ok(new DraftSolutionOptionsResponse(options));
     }
 
+    [HttpPost("{id}/options")]
+    public async Task<ActionResult<SolutionOptionDto>> AddOption(int id, CreateSolutionOptionRequest request)
+    {
+        var option = await _challengeService.AddOptionAsync(id, request.Text);
+        if (option is null) return NotFound();
+
+        return CreatedAtAction(nameof(GetById), new { id },
+            new SolutionOptionDto(option.Id, option.Text, option.IsSelected, option.CreatedAt));
+    }
+
+    [HttpPut("{id}/options/{optionId}/select")]
+    public async Task<ActionResult<ChallengeDto>> SelectOption(int id, int optionId)
+    {
+        var (success, error) = await _challengeService.SelectOptionAsync(id, optionId);
+        if (!success)
+        {
+            if (error is "Challenge not found" or "Option not found") return NotFound();
+            return Conflict(new { error });
+        }
+
+        var challenge = await _challengeService.GetByIdAsync(id);
+        return Ok(ToDto(challenge!));
+    }
+
+    [HttpPut("{id}/status")]
+    public async Task<ActionResult<ChallengeDto>> UpdateStatus(int id, StatusUpdateRequest request)
+    {
+        if (!Enum.TryParse<ChallengeStatus>(request.Status, out var newStatus))
+            return BadRequest(new { error = $"Unknown status: {request.Status}" });
+
+        var (success, error) = await _challengeService.UpdateStatusAsync(id, newStatus);
+        if (!success)
+        {
+            if (error == "Challenge not found") return NotFound();
+            return Conflict(new { error });
+        }
+
+        var challenge = await _challengeService.GetByIdAsync(id);
+        return Ok(ToDto(challenge!));
+    }
+
     private static ChallengeDto ToDto(Challenge challenge) => new(
         challenge.Id,
         challenge.Title,
