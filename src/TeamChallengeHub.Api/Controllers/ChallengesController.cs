@@ -119,6 +119,28 @@ public class ChallengesController : ControllerBase
         return Ok(ToDto(challenge!));
     }
 
+    [HttpDelete("{id}")]
+    [RequireUserId]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var (success, _) = await _challengeService.DeleteAsync(id);
+        return success ? NoContent() : NotFound();
+    }
+
+    [HttpDelete("{id}/options/{optionId}")]
+    [RequireUserId]
+    public async Task<IActionResult> DeleteOption(int id, int optionId)
+    {
+        var (success, error) = await _challengeService.DeleteOptionAsync(id, optionId);
+        if (!success)
+        {
+            if (error is "Challenge not found" or "Option not found") return NotFound();
+            return Conflict(new { error });
+        }
+
+        return NoContent();
+    }
+
     private static ChallengeDto ToDto(Challenge challenge) => new(
         challenge.Id,
         challenge.Title,

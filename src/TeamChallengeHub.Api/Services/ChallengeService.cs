@@ -15,6 +15,15 @@ public class ChallengeService : IChallengeService
         [ChallengeStatus.InReview] = new[] { ChallengeStatus.Approved, ChallengeStatus.Rejected },
     };
 
+    // Deletion rules, kept next to AllowedTransitions so all state rules live together:
+    //
+    // - A challenge can be deleted from any status. Its options go with it via the
+    //   FK cascade configured in the InitialCreate migration.
+    // - The *selected* option cannot be deleted (409). The alternative — clearing the
+    //   selection and reverting to OptionsDrafted — would be the only backwards move in
+    //   AllowedTransitions, which models forward transitions exclusively. Callers select
+    //   a different option first, which deselects this one, then delete it.
+
     private readonly AppDbContext _db;
 
     public ChallengeService(AppDbContext db) => _db = db;
@@ -110,6 +119,34 @@ public class ChallengeService : IChallengeService
         if (challenge.Status == ChallengeStatus.OptionsDrafted)
             TransitionStatus(challenge, ChallengeStatus.OptionSelected);
 
+        await _db.SaveChangesAsync();
+        return (true, null);
+    }
+
+    public async Task<(bool Success, string? Error)> DeleteAsync(int challengeId)
+    {
+        var challenge = await _db.Challenges.FindAsync(challengeId);
+        if (challenge is null) return (false, "Challenge not found");
+
+        _db.Challenges.Remove(challenge);
+        await _db.SaveChangesAsync();
+        return (true, null);
+    }
+
+    public async Task<(bool Success, string? Error)> DeleteOptionAsync(int challengeId, int optionId)
+    {
+        var challenge = await _db.Challenges.Include(c => c.Options)
+            .FirstOrDefaultAsync(c => c.Id == challengeId);
+        if (challenge is null) return (false, "Challenge not found");
+
+        var option = challenge.Options.FirstOrDefault(o => o.Id == optionId);
+        if (option is null) return (false, "Option not found");
+
+        if (option.IsSelected)
+            return (false, "Cannot delete the selected option; select a different option first");
+
+        _db.Options.Remove(option);
+        challenge.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         return (true, null);
     }

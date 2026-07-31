@@ -101,6 +101,8 @@ creation endpoint needed for this scope.
 | POST | `/api/challenges/{id}/options` | persist a human-accepted option |
 | PUT | `/api/challenges/{id}/options/{optionId}/select` | mark one option selected, others deselected; status -> `OptionSelected` |
 | PUT | `/api/challenges/{id}/status` | transition status; 409 if the requested transition isn't allowed from the current state |
+| DELETE | `/api/challenges/{id}` | delete a challenge from any status; its options go with it via the FK cascade |
+| DELETE | `/api/challenges/{id}/options/{optionId}` | delete an option; 409 if it is the selected one (see Status Transition Rules) |
 
 `X-User-Id` header required on write endpoints; missing/unknown id -> 400.
 
@@ -117,6 +119,18 @@ InReview -> Approved | Rejected                  (explicit review decision)
 Enforced centrally in `ChallengeService.TransitionStatus`, a single lookup
 table of allowed `(from, to)` pairs — every caller (controller, tests) routes
 through this one method, so there's exactly one place transition rules live.
+
+### Deletion rules
+
+Documented alongside `AllowedTransitions` in `ChallengeService`, since deletion
+interacts with the status flow:
+
+- A challenge is deletable from any status. Its options are removed by the FK
+  cascade configured in the initial migration.
+- The **selected** option cannot be deleted — 409. Clearing the selection and
+  reverting to `OptionsDrafted` would be the only backwards move in a table that
+  models forward transitions exclusively; instead the caller selects a different
+  option (which deselects this one) and then deletes it.
 
 ## AI Drafting Service
 

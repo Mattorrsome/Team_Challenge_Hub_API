@@ -346,4 +346,122 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
         Assert.Contains(allResponse, c => c.Id == submitted!.Id);
         Assert.Contains(allResponse, c => c.Id == drafted.Id);
     }
+
+    [Fact]
+    public async Task DeleteChallenge_removes_it_and_cascades_its_options()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}",
+            new UpdateChallengeRequest("Slow deploys", "Problem: Deploys take too long."));
+        var optionResponse = await _client.PostAsJsonAsync($"/api/challenges/{created.Id}/options",
+            new CreateSolutionOptionRequest("Option A: add caching."));
+        var option = await optionResponse.Content.ReadFromJsonAsync<SolutionOptionDto>();
+
+        var deleteResponse = await _client.DeleteAsync($"/api/challenges/{created.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+        var getResponse = await _client.GetAsync($"/api/challenges/{created.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Null(await db.Options.FindAsync(option!.Id));
+    }
+
+    [Fact]
+    public async Task DeleteChallenge_without_user_header_returns_400()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        var response = await _client.DeleteAsync($"/api/challenges/{created!.Id}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteChallenge_that_does_not_exist_returns_404()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var response = await _client.DeleteAsync("/api/challenges/999999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteOption_removes_an_unselected_option()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}",
+            new UpdateChallengeRequest("Slow deploys", "Problem: Deploys take too long."));
+        var optionResponse = await _client.PostAsJsonAsync($"/api/challenges/{created.Id}/options",
+            new CreateSolutionOptionRequest("Option A: add caching."));
+        var option = await optionResponse.Content.ReadFromJsonAsync<SolutionOptionDto>();
+
+        var deleteResponse = await _client.DeleteAsync($"/api/challenges/{created.Id}/options/{option!.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+
+        var after = await _client.GetFromJsonAsync<ChallengeDto>($"/api/challenges/{created.Id}");
+        Assert.DoesNotContain(after!.Options, o => o.Id == option.Id);
+    }
+
+    [Fact]
+    public async Task DeleteOption_that_does_not_exist_returns_404()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        var response = await _client.DeleteAsync($"/api/challenges/{created!.Id}/options/999999");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteOption_that_is_selected_returns_409()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var createResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}",
+            new UpdateChallengeRequest("Slow deploys", "Problem: Deploys take too long."));
+        var optionResponse = await _client.PostAsJsonAsync($"/api/challenges/{created.Id}/options",
+            new CreateSolutionOptionRequest("Option A: add caching."));
+        var option = await optionResponse.Content.ReadFromJsonAsync<SolutionOptionDto>();
+        await _client.PutAsync($"/api/challenges/{created.Id}/options/{option!.Id}/select", null);
+
+        var response = await _client.DeleteAsync($"/api/challenges/{created.Id}/options/{option.Id}");
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+
+        var after = await _client.GetFromJsonAsync<ChallengeDto>($"/api/challenges/{created.Id}");
+        Assert.Contains(after!.Options, o => o.Id == option.Id);
+        Assert.Equal("OptionSelected", after.Status);
+    }
 }
