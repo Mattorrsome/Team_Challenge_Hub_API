@@ -1,5 +1,18 @@
 # Team Challenge Hub API Implementation Plan
 
+> **Status: complete as of 2026-07-31.** All 10 tasks are implemented and
+> `dotnet test` passes 28/28. The per-step checkboxes below were never ticked
+> during execution and are left unticked deliberately — the red-phase gates
+> ("run test to verify it fails") and per-task commits cannot be reconstructed
+> after the fact, so ticking them retroactively would record verification that
+> was never observed. Treat the passing suite and the code as the source of
+> truth for what landed, not the boxes.
+>
+> Delete endpoints (`DELETE /api/challenges/{id}` and
+> `/api/challenges/{id}/options/{optionId}`) were added on 2026-07-31, after this
+> plan, resolving the spec's Scope-vs-API-Surface contradiction in favour of
+> "CRUD" — see `docs/2026-07-31-gap-analysis.md` F3/T1.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build the ASP.NET Core Web API described in `docs/specs/2026-07-27-backend-design.md` — challenge CRUD, mock AI drafting, and a centrally-enforced status transition flow, backed by SQLite via EF Core.
