@@ -58,10 +58,11 @@ public class ChallengeService : IChallengeService
     public Task<Challenge?> GetByIdAsync(int id) =>
         _db.Challenges.Include(c => c.Options).FirstOrDefaultAsync(c => c.Id == id);
 
-    public async Task<List<Challenge>> GetAllAsync(ChallengeStatus? status)
+    public async Task<List<Challenge>> GetAllAsync(ChallengeStatus? status, int? userId)
     {
         var query = _db.Challenges.Include(c => c.Options).AsQueryable();
         if (status.HasValue) query = query.Where(c => c.Status == status.Value);
+        if (userId.HasValue) query = query.Where(c => c.SubmittedByUserId == userId.Value);
         return await query.ToListAsync();
     }
 

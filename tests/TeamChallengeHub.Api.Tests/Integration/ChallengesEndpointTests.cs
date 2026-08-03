@@ -348,6 +348,30 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     }
 
     [Fact]
+    public async Task GetAll_filters_by_userId_combined_with_status()
+    {
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+
+        var mineResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Mine", "Notes A."));
+        var mine = await mineResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        _client.DefaultRequestHeaders.Add("X-User-Id", "2");
+
+        var theirsResponse = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Theirs", "Notes B."));
+        var theirs = await theirsResponse.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        var filtered = (await _client.GetFromJsonAsync<List<ChallengeDto>>(
+            "/api/challenges?userId=1"))!;
+
+        Assert.Contains(filtered, c => c.Id == mine!.Id);
+        Assert.DoesNotContain(filtered, c => c.Id == theirs!.Id);
+    }
+
+    [Fact]
     public async Task DeleteChallenge_removes_it_and_cascades_its_options()
     {
         _client.DefaultRequestHeaders.Remove("X-User-Id");

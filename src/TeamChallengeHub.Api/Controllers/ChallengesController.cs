@@ -20,9 +20,9 @@ public class ChallengesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<ChallengeDto>>> GetAll([FromQuery] ChallengeStatus? status)
+    public async Task<ActionResult<List<ChallengeDto>>> GetAll([FromQuery] ChallengeStatus? status, [FromQuery] int? userId)
     {
-        var challenges = await _challengeService.GetAllAsync(status);
+        var challenges = await _challengeService.GetAllAsync(status, userId);
         return Ok(challenges.Select(ToDto).ToList());
     }
 

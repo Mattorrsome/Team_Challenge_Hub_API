@@ -6,7 +6,7 @@ public interface IChallengeService
 {
     Task<Challenge> CreateAsync(string title, string rawNotes, int submittedByUserId);
     Task<Challenge?> GetByIdAsync(int id);
-    Task<List<Challenge>> GetAllAsync(ChallengeStatus? status);
+    Task<List<Challenge>> GetAllAsync(ChallengeStatus? status, int? userId);
     Task<Challenge?> UpdateAsync(int id, string title, string? problemStatement);
     Task<(SolutionOption? Option, string? Error)> AddOptionAsync(int challengeId, string text);
     Task<(bool Success, string? Error)> SelectOptionAsync(int challengeId, int optionId);

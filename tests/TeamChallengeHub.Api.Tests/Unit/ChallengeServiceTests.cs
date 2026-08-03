@@ -41,4 +41,18 @@ public class ChallengeServiceTests
         Assert.False(result);
         Assert.Equal(ChallengeStatus.Submitted, challenge.Status);
     }
+
+    [Fact]
+    public async Task GetAllAsync_filters_by_userId()
+    {
+        var service = CreateService();
+        // CreateAsync persists via the real DbContext the service holds.
+        var mine = await service.CreateAsync("Mine", "Notes", submittedByUserId: 1);
+        var theirs = await service.CreateAsync("Theirs", "Notes", submittedByUserId: 2);
+
+        var result = await service.GetAllAsync(status: null, userId: 1);
+
+        Assert.Contains(result, c => c.Id == mine.Id);
+        Assert.DoesNotContain(result, c => c.Id == theirs.Id);
+    }
 }
