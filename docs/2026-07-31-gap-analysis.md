@@ -1,6 +1,9 @@
 # Gap Analysis — Team Challenge Hub API
 
 Date: 2026-07-31
+
+**Note:** This document is a historical record from before the authentication refactor (2026-08-04). References to `X-User-Id` header enforcement document what was in place at the time of this analysis. The current implementation uses cookie-based sessions instead.
+
 Sources: `docs/specs/2026-07-27-backend-design.md`, `docs/superpowers/plans/2026-07-29-backend-api.md`
 Method: spec + plan read in full, cross-checked against `src/TeamChallengeHub.Api` and `tests/TeamChallengeHub.Api.Tests`.
 
