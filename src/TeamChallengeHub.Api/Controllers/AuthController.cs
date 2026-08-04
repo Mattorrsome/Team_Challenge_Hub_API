@@ -28,7 +28,11 @@ public class AuthController : ControllerBase
     [HttpPost("signup")]
     public async Task<ActionResult<AuthUserDto>> SignUp(SignUpRequest request)
     {
-        if (await _db.Users.AnyAsync(u => u.Username == request.Username))
+        // Normalize at the boundary: SQLite's default BINARY collation makes
+        // "Alex.Kim" and "alex.kim" distinct rows otherwise.
+        var username = request.Username.Trim().ToLowerInvariant();
+
+        if (await _db.Users.AnyAsync(u => u.Username == username))
         {
             // 400 with a field error, matching the existing DTO validation
             // shape the frontend already parses — not 409 (see spec).
@@ -38,8 +42,8 @@ public class AuthController : ControllerBase
 
         var account = new User
         {
-            Username = request.Username,
-            Name = request.Username,
+            Username = username,
+            Name = username,
             Role = UserRole.Collaborator,
         };
         account.PasswordHash = _hasher.HashPassword(account, request.Password);
@@ -54,7 +58,8 @@ public class AuthController : ControllerBase
     [HttpPost("signin")]
     public async Task<ActionResult<AuthUserDto>> SignIn(SignInRequest request)
     {
-        var account = await _db.Users.FirstOrDefaultAsync(u => u.Username == request.Username);
+        var username = request.Username.Trim().ToLowerInvariant();
+        var account = await _db.Users.FirstOrDefaultAsync(u => u.Username == username);
 
         // One generic message for both "no such user" and "wrong password", so
         // the response doesn't reveal which usernames exist.

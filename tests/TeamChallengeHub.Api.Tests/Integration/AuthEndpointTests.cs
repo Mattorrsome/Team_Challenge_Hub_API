@@ -90,6 +90,39 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task SignUp_with_a_differently_cased_taken_username_returns_400()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/auth/signup",
+            new SignUpRequest("ALEX.KIM", "SuperSecret1"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SignIn_with_a_differently_cased_username_succeeds_and_normalizes()
+    {
+        var client = _factory.CreateClient();
+
+        await AuthTestClient.SignInAsync(client, "ALEX.KIM");
+        var me = await client.GetFromJsonAsync<AuthUserDto>("/api/auth/me");
+
+        Assert.Equal(AuthTestClient.AdminUsername, me!.Username);
+    }
+
+    [Fact]
+    public async Task SignUp_with_a_username_over_50_characters_returns_400()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/auth/signup",
+            new SignUpRequest(new string('a', 51), "SuperSecret1"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task SignUp_with_a_short_password_returns_400()
     {
         var client = _factory.CreateClient();

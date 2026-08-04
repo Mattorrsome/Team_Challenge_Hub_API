@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +26,9 @@ builder.Services
         options.Cookie.HttpOnly = true;
         // Lax works because the Angular dev server proxies /api, making the
         // cookie first-party. A cross-site deploy topology needs
-        // SameSite=None + Secure (and an HTTPS frontend).
+        // SameSite=None + Secure (and an HTTPS frontend) — but there's no
+        // antiforgery token in this app, so SameSite=Lax IS the CSRF defence
+        // today. Don't switch to None without adding antiforgery tokens.
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.ExpireTimeSpan = TimeSpan.FromDays(7);
         options.SlidingExpiration = true;
@@ -40,6 +44,48 @@ builder.Services
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
+        };
+
+        // Revalidate against the DB on every authenticated request: without
+        // this, a demoted or deleted user's cookie keeps working (with the
+        // stale role, or a dead id that later trips the Challenges FK) for up
+        // to 7 sliding days. One small query per request is worth it at this
+        // scale for sessions to stop working immediately on demotion/deletion.
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            var idClaim = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(idClaim, out var id))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+
+            var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+            var role = await db.Users.Where(u => u.Id == id)
+                .Select(u => u.Role.ToString()).FirstOrDefaultAsync();
+
+            if (role is null)
+            {
+                // The user no longer exists: nothing to fall back to.
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+
+            if (role != context.Principal!.FindFirstValue(ClaimTypes.Role))
+            {
+                // Role changed since the cookie was issued (e.g. a demotion):
+                // refresh the ticket with the current role instead of forcing
+                // a full sign-out, so role authorization on this very request
+                // (and the reissued cookie) reflects reality immediately.
+                var claims = context.Principal!.Claims
+                    .Where(c => c.Type != ClaimTypes.Role)
+                    .Append(new Claim(ClaimTypes.Role, role));
+                var identity = new ClaimsIdentity(claims, context.Scheme.Name);
+                context.ReplacePrincipal(new ClaimsPrincipal(identity));
+                context.ShouldRenew = true;
+            }
         };
     });
 

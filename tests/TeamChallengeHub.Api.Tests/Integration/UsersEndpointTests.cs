@@ -129,4 +129,60 @@ public class UsersEndpointTests : IClassFixture<CustomWebApplicationFactory>
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
+
+    [Fact]
+    public async Task UpdateRole_self_demotion_takes_effect_on_the_admins_existing_session()
+    {
+        // A throwaway promoted admin, not the seeded one: this test permanently
+        // demotes whoever it targets, and the seeded admin is relied on (by its
+        // fixed role) by other tests sharing this fixture's database.
+        var promoterClient = _factory.CreateClient();
+        await AuthTestClient.SignInAsync(promoterClient, AuthTestClient.AdminUsername);
+
+        var signUp = await promoterClient.PostAsJsonAsync("/api/auth/signup",
+            new SignUpRequest("temp.admin", "SuperSecret1"));
+        signUp.EnsureSuccessStatusCode();
+        var created = await signUp.Content.ReadFromJsonAsync<AuthUserDto>();
+
+        // Signup just overwrote promoterClient's cookie with the new user's
+        // session: sign back in as the real admin to do the promotion.
+        await AuthTestClient.SignInAsync(promoterClient, AuthTestClient.AdminUsername);
+        var promote = await promoterClient.PutAsJsonAsync($"/api/users/{created!.Id}/role",
+            new UpdateRoleRequest("Admin"));
+        promote.EnsureSuccessStatusCode();
+
+        var selfDemotingAdminClient = _factory.CreateClient();
+        await AuthTestClient.SignInAsync(selfDemotingAdminClient, "temp.admin", "SuperSecret1");
+
+        var demote = await selfDemotingAdminClient.PutAsJsonAsync($"/api/users/{created.Id}/role",
+            new UpdateRoleRequest("Collaborator"));
+        demote.EnsureSuccessStatusCode();
+
+        // Same client, same cookie: the role change must be revalidated on
+        // the very next request rather than only affecting future sessions.
+        var response = await selfDemotingAdminClient.GetAsync("/api/users");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeletedUsers_still_cookied_client_gets_401_not_500_from_challenges()
+    {
+        var doomedUserClient = _factory.CreateClient();
+        var signUp = await doomedUserClient.PostAsJsonAsync("/api/auth/signup",
+            new SignUpRequest("soon.deleted", "SuperSecret1"));
+        signUp.EnsureSuccessStatusCode();
+        var created = await signUp.Content.ReadFromJsonAsync<AuthUserDto>();
+
+        var adminClient = _factory.CreateClient();
+        await AuthTestClient.SignInAsync(adminClient, AuthTestClient.AdminUsername);
+
+        var delete = await adminClient.DeleteAsync($"/api/users/{created!.Id}");
+        delete.EnsureSuccessStatusCode();
+
+        var response = await doomedUserClient.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Should never be created", "Notes."));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
 }
