@@ -81,6 +81,11 @@ entirely, not kept as a fallback.
 
 ## Role Rules
 
+> **Superseded in part by `2026-08-05-challenge-ownership-backend.md`.** The
+> second bullet below no longer holds: challenge/option content writes are now
+> owner-or-admin. The review workflow (status transitions) does remain
+> identical for both roles.
+
 - Two roles: `Collaborator` (default), `Admin`.
 - The only role-gated actions are the three admin endpoints above (list
   users, delete user, change role) — everything else (create/edit/delete own
