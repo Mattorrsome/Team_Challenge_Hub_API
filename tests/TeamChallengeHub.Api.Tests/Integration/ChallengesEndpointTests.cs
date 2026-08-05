@@ -20,31 +20,45 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     }
 
     [Fact]
-    public async Task PostChallenge_without_user_header_returns_400()
+    public async Task PostChallenge_without_a_session_returns_401()
     {
-        var response = await _client.PostAsJsonAsync("/api/challenges",
+        var anonymous = _factory.CreateClient();
+
+        var response = await anonymous.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task PostChallenge_with_unknown_user_header_returns_400()
+    public async Task GetChallenges_without_a_session_returns_401()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "999");
+        var anonymous = _factory.CreateClient();
 
-        var response = await _client.PostAsJsonAsync("/api/challenges",
-            new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
+        var response = await anonymous.GetAsync("/api/challenges");
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreatedChallenge_is_owned_by_the_signed_in_user()
+    {
+        var client = _factory.CreateClient();
+        await AuthTestClient.SignInAsync(client, AuthTestClient.CollaboratorUsername);
+
+        var response = await client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Owned by session", "Notes."));
+        response.EnsureSuccessStatusCode();
+        var created = await response.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        // jordan.patel is seeded user id 2.
+        Assert.Equal(2, created!.SubmittedByUserId);
     }
 
     [Fact]
     public async Task Create_then_update_persists_problem_statement_and_transitions_status()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long. This blocks hotfixes."));
@@ -64,8 +78,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Update_returns_persisted_options_instead_of_empty_list()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Options bug", "Some notes."));
@@ -91,8 +104,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task DraftProblemStatement_returns_draft_without_persisting()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long. This blocks hotfixes."));
@@ -112,8 +124,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task DraftSolutionOptions_returns_two_to_three_options()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -133,8 +144,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task DraftSolutionOptions_without_problem_statement_returns_400()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -147,8 +157,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Full_flow_add_option_select_it_then_transition_through_review()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -187,8 +196,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task InReview_challenge_can_transition_to_Rejected()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -214,8 +222,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Status_transition_to_disallowed_state_returns_409()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -230,8 +237,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task Selecting_option_after_challenge_is_in_review_returns_409()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -253,21 +259,20 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     }
 
     [Fact]
-    public async Task AddOption_without_user_header_returns_400()
+    public async Task AddOption_without_a_session_returns_401()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
+        var anonymous = _factory.CreateClient();
 
-        var response = await _client.PostAsJsonAsync("/api/challenges/1/options",
+        var response = await anonymous.PostAsJsonAsync("/api/challenges/1/options",
             new CreateSolutionOptionRequest("Option A"));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
     public async Task AddOption_while_challenge_is_still_Submitted_returns_409()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -283,8 +288,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task AddOption_after_challenge_is_in_review_returns_409()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -309,8 +313,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task UpdateStatus_with_out_of_range_numeric_status_returns_400()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -325,8 +328,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task GetAll_filters_by_status_and_unfiltered_returns_all()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var submittedResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Submitted challenge", "Notes A."));
@@ -350,15 +352,13 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task GetAll_filters_by_userId_combined_with_status()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var mineResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Mine", "Notes A."));
         var mine = await mineResponse.Content.ReadFromJsonAsync<ChallengeDto>();
 
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "2");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.CollaboratorUsername);
 
         var theirsResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Theirs", "Notes B."));
@@ -374,8 +374,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task DeleteChallenge_removes_it_and_cascades_its_options()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -399,26 +398,24 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     }
 
     [Fact]
-    public async Task DeleteChallenge_without_user_header_returns_400()
+    public async Task DeleteChallenge_without_a_session_returns_401()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
         var created = await createResponse.Content.ReadFromJsonAsync<ChallengeDto>();
 
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        var response = await _client.DeleteAsync($"/api/challenges/{created!.Id}");
+        var anonymous = _factory.CreateClient();
+        var response = await anonymous.DeleteAsync($"/api/challenges/{created!.Id}");
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
     public async Task DeleteChallenge_that_does_not_exist_returns_404()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var response = await _client.DeleteAsync("/api/challenges/999999");
 
@@ -428,8 +425,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task DeleteOption_removes_an_unselected_option()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -451,8 +447,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task DeleteOption_that_does_not_exist_returns_404()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));
@@ -466,8 +461,7 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task DeleteOption_that_is_selected_returns_409()
     {
-        _client.DefaultRequestHeaders.Remove("X-User-Id");
-        _client.DefaultRequestHeaders.Add("X-User-Id", "1");
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
 
         var createResponse = await _client.PostAsJsonAsync("/api/challenges",
             new CreateChallengeRequest("Slow deploys", "Deploys take too long."));

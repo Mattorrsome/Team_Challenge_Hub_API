@@ -38,3 +38,22 @@ dotnet run --project src/TeamChallengeHub.Api
 ```bash
 dotnet test
 ```
+
+## Authentication
+
+Cookie-based sessions. `POST /api/auth/signup` and `POST /api/auth/signin`
+issue an HttpOnly signed session cookie (`tch_session`); `POST
+/api/auth/signout` clears it and `GET /api/auth/me` returns the current
+session's user. The `X-User-Id` header is gone — every `/api/challenges` route
+requires a session, and identity comes from the session's claims.
+
+Two roles: `Collaborator` (default for new sign-ups) and `Admin`. Only the
+`/api/users` endpoints (list, delete, change role) are role-gated.
+
+The five seeded demo users have usernames `alex.kim`, `jordan.patel`,
+`sam.rivera`, `taylor.nguyen`, `morgan.chen` and the default password
+`ChangeMe123!` (`alex.kim` is the admin). Rotate these before exposing the app
+beyond a local demo.
+
+Known gaps, accepted at demo scale: no password reset, no email verification,
+no MFA, and no rate limiting or lockout on repeated failed sign-ins.

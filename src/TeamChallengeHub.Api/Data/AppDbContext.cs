@@ -23,12 +23,20 @@ public class AppDbContext : DbContext
             .WithMany(c => c.Options)
             .HasForeignKey(o => o.ChallengeId);
 
+        modelBuilder.Entity<User>()
+            .Property(u => u.Role)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Username)
+            .IsUnique();
+
         modelBuilder.Entity<User>().HasData(
-            new User { Id = 1, Name = "Alex Kim" },
-            new User { Id = 2, Name = "Jordan Patel" },
-            new User { Id = 3, Name = "Sam Rivera" },
-            new User { Id = 4, Name = "Taylor Nguyen" },
-            new User { Id = 5, Name = "Morgan Chen" }
+            new User { Id = 1, Name = "Alex Kim", Username = "alex.kim", Role = UserRole.Admin },
+            new User { Id = 2, Name = "Jordan Patel", Username = "jordan.patel", Role = UserRole.Collaborator },
+            new User { Id = 3, Name = "Sam Rivera", Username = "sam.rivera", Role = UserRole.Collaborator },
+            new User { Id = 4, Name = "Taylor Nguyen", Username = "taylor.nguyen", Role = UserRole.Collaborator },
+            new User { Id = 5, Name = "Morgan Chen", Username = "morgan.chen", Role = UserRole.Collaborator }
         );
     }
 }

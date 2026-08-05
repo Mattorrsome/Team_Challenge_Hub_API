@@ -90,7 +90,23 @@ namespace TeamChallengeHub.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Username")
+                        .IsUnique();
 
                     b.ToTable("Users");
 
@@ -98,27 +114,42 @@ namespace TeamChallengeHub.Api.Migrations
                         new
                         {
                             Id = 1,
-                            Name = "Alex Kim"
+                            Name = "Alex Kim",
+                            PasswordHash = "",
+                            Role = "Admin",
+                            Username = "alex.kim"
                         },
                         new
                         {
                             Id = 2,
-                            Name = "Jordan Patel"
+                            Name = "Jordan Patel",
+                            PasswordHash = "",
+                            Role = "Collaborator",
+                            Username = "jordan.patel"
                         },
                         new
                         {
                             Id = 3,
-                            Name = "Sam Rivera"
+                            Name = "Sam Rivera",
+                            PasswordHash = "",
+                            Role = "Collaborator",
+                            Username = "sam.rivera"
                         },
                         new
                         {
                             Id = 4,
-                            Name = "Taylor Nguyen"
+                            Name = "Taylor Nguyen",
+                            PasswordHash = "",
+                            Role = "Collaborator",
+                            Username = "taylor.nguyen"
                         },
                         new
                         {
                             Id = 5,
-                            Name = "Morgan Chen"
+                            Name = "Morgan Chen",
+                            PasswordHash = "",
+                            Role = "Collaborator",
+                            Username = "morgan.chen"
                         });
                 });
 

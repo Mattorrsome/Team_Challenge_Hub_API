@@ -1,12 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TeamChallengeHub.Api.Data.Entities;
 using TeamChallengeHub.Api.DTOs;
-using TeamChallengeHub.Api.Filters;
+using TeamChallengeHub.Api.Extensions;
 using TeamChallengeHub.Api.Services;
 
 namespace TeamChallengeHub.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/challenges")]
 public class ChallengesController : ControllerBase
 {
@@ -34,16 +36,14 @@ public class ChallengesController : ControllerBase
     }
 
     [HttpPost]
-    [RequireUserId]
     public async Task<ActionResult<ChallengeDto>> Create(CreateChallengeRequest request)
     {
-        var userId = (int)HttpContext.Items["UserId"]!;
+        var userId = User.GetUserId();
         var challenge = await _challengeService.CreateAsync(request.Title, request.RawNotes, userId);
         return CreatedAtAction(nameof(GetById), new { id = challenge.Id }, ToDto(challenge));
     }
 
     [HttpPut("{id}")]
-    [RequireUserId]
     public async Task<ActionResult<ChallengeDto>> Update(int id, UpdateChallengeRequest request)
     {
         var challenge = await _challengeService.UpdateAsync(id, request.Title, request.ProblemStatement);
@@ -72,7 +72,6 @@ public class ChallengesController : ControllerBase
     }
 
     [HttpPost("{id}/options")]
-    [RequireUserId]
     public async Task<ActionResult<SolutionOptionDto>> AddOption(int id, CreateSolutionOptionRequest request)
     {
         var (option, error) = await _challengeService.AddOptionAsync(id, request.Text);
@@ -87,7 +86,6 @@ public class ChallengesController : ControllerBase
     }
 
     [HttpPut("{id}/options/{optionId}/select")]
-    [RequireUserId]
     public async Task<ActionResult<ChallengeDto>> SelectOption(int id, int optionId)
     {
         var (success, error) = await _challengeService.SelectOptionAsync(id, optionId);
@@ -102,7 +100,6 @@ public class ChallengesController : ControllerBase
     }
 
     [HttpPut("{id}/status")]
-    [RequireUserId]
     public async Task<ActionResult<ChallengeDto>> UpdateStatus(int id, StatusUpdateRequest request)
     {
         if (!Enum.TryParse<ChallengeStatus>(request.Status, out var newStatus) || !Enum.IsDefined(newStatus))
@@ -120,7 +117,6 @@ public class ChallengesController : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    [RequireUserId]
     public async Task<IActionResult> Delete(int id)
     {
         var (success, _) = await _challengeService.DeleteAsync(id);
@@ -128,7 +124,6 @@ public class ChallengesController : ControllerBase
     }
 
     [HttpDelete("{id}/options/{optionId}")]
-    [RequireUserId]
     public async Task<IActionResult> DeleteOption(int id, int optionId)
     {
         var (success, error) = await _challengeService.DeleteOptionAsync(id, optionId);
