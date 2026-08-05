@@ -55,5 +55,11 @@ The five seeded demo users have usernames `alex.kim`, `jordan.patel`,
 `ChangeMe123!` (`alex.kim` is the admin). Rotate these before exposing the app
 beyond a local demo.
 
+Challenge content is owner-or-admin: `PUT /api/challenges/{id}`, its two option
+`POST`/`DELETE` routes, and the option-select route return 403 unless the caller
+owns the challenge or is an `Admin`. A missing challenge is still 404 — existence
+is checked before ownership. `PUT /api/challenges/{id}/status` is deliberately
+NOT owner-gated, so a challenge can be reviewed by someone other than its author.
+
 Known gaps, accepted at demo scale: no password reset, no email verification,
 no MFA, and no rate limiting or lockout on repeated failed sign-ins.
