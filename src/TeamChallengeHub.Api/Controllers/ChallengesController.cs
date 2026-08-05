@@ -46,6 +46,9 @@ public class ChallengesController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<ChallengeDto>> Update(int id, UpdateChallengeRequest request)
     {
+        var denied = await DenyIfCannotEdit(id);
+        if (denied is not null) return denied;
+
         var challenge = await _challengeService.UpdateAsync(id, request.Title, request.ProblemStatement);
         return challenge is null ? NotFound() : Ok(ToDto(challenge));
     }
@@ -74,6 +77,9 @@ public class ChallengesController : ControllerBase
     [HttpPost("{id}/options")]
     public async Task<ActionResult<SolutionOptionDto>> AddOption(int id, CreateSolutionOptionRequest request)
     {
+        var denied = await DenyIfCannotEdit(id);
+        if (denied is not null) return denied;
+
         var (option, error) = await _challengeService.AddOptionAsync(id, request.Text);
         if (option is null)
         {
@@ -88,6 +94,9 @@ public class ChallengesController : ControllerBase
     [HttpPut("{id}/options/{optionId}/select")]
     public async Task<ActionResult<ChallengeDto>> SelectOption(int id, int optionId)
     {
+        var denied = await DenyIfCannotEdit(id);
+        if (denied is not null) return denied;
+
         var (success, error) = await _challengeService.SelectOptionAsync(id, optionId);
         if (!success)
         {
@@ -119,6 +128,9 @@ public class ChallengesController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
+        var denied = await DenyIfCannotEdit(id);
+        if (denied is not null) return denied;
+
         var (success, _) = await _challengeService.DeleteAsync(id);
         return success ? NoContent() : NotFound();
     }
@@ -126,6 +138,9 @@ public class ChallengesController : ControllerBase
     [HttpDelete("{id}/options/{optionId}")]
     public async Task<IActionResult> DeleteOption(int id, int optionId)
     {
+        var denied = await DenyIfCannotEdit(id);
+        if (denied is not null) return denied;
+
         var (success, error) = await _challengeService.DeleteOptionAsync(id, optionId);
         if (!success)
         {
@@ -134,6 +149,24 @@ public class ChallengesController : ControllerBase
         }
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Content writes are owner-or-admin; the workflow (status transitions) is
+    /// shared, so this is deliberately not called from UpdateStatus. Returns null
+    /// when the caller may proceed, otherwise the result to return: 404 for a
+    /// challenge that doesn't exist, 403 for one that belongs to someone else.
+    /// </summary>
+    // ponytail: costs a second read — the action then loads the challenge again
+    // through the service. Fine at this scale; push the check into
+    // IChallengeService if the extra query ever shows up in a trace.
+    private async Task<ActionResult?> DenyIfCannotEdit(int challengeId)
+    {
+        var challenge = await _challengeService.GetByIdAsync(challengeId);
+        if (challenge is null) return NotFound();
+        if (User.IsInRole("Admin")) return null;
+
+        return challenge.SubmittedByUserId == User.GetUserId() ? null : Forbid();
     }
 
     private static ChallengeDto ToDto(Challenge challenge) => new(
