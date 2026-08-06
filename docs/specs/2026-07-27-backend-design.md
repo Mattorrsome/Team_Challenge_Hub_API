@@ -11,9 +11,12 @@ AI-assisted drafts of a problem statement and solution options (never
 auto-persisted), accept human-reviewed versions, select an option, and move a
 challenge through a controlled review status flow.
 
-**Note:** AI-assisted drafting is currently mocked — `MockAiDraftService`
-does a deterministic template transform, no LLM call. See
-[AI Drafting Service](#ai-drafting-service).
+**Note:** AI-assisted drafting has two implementations behind
+`IAiDraftService`, selected by `AiDrafting:Provider`: `MockAiDraftService`
+(default — deterministic template transform, no external calls) and
+`ClaudeAiDraftService` (real Claude API). See
+[AI Drafting Service](#ai-drafting-service) and
+`2026-08-06-claude-ai-drafting-design.md`.
 
 ## Scope
 
