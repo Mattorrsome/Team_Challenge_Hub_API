@@ -48,15 +48,16 @@ session's user. The `X-User-Id` header is gone — every `/api/challenges` route
 requires a session, and identity comes from the session's claims.
 
 Two roles: `Collaborator` (default for new sign-ups) and `Admin`. Only the
-`/api/users` endpoints (list, delete, change role) are role-gated.
+`/api/users` endpoints are restricted to `Admin` outright; role also grants an
+override on challenge content — see below.
 
 The five seeded demo users have usernames `alex.kim`, `jordan.patel`,
 `sam.rivera`, `taylor.nguyen`, `morgan.chen` and the default password
 `ChangeMe123!` (`alex.kim` is the admin). Rotate these before exposing the app
 beyond a local demo.
 
-Challenge content is owner-or-admin: `PUT /api/challenges/{id}`, its two option
-`POST`/`DELETE` routes, and the option-select route return 403 unless the caller
+Challenge content is owner-or-admin: `PUT` and `DELETE /api/challenges/{id}`,
+its two option routes, and the option-select route return 403 unless the caller
 owns the challenge or is an `Admin`. A missing challenge is still 404 — existence
 is checked before ownership. `PUT /api/challenges/{id}/status` is deliberately
 NOT owner-gated, so a challenge can be reviewed by someone other than its author.

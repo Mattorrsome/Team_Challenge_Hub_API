@@ -579,6 +579,29 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     }
 
     [Fact]
+    public async Task SelectOption_by_a_non_owner_collaborator_returns_403()
+    {
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.CollaboratorUsername, "sam.rivera", "Not yours to select on");
+
+        // 403 precedes the option-not-found check, so the option id needn't exist.
+        var response = await _client.PutAsync($"/api/challenges/{id}/options/1/select", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteOption_by_a_non_owner_collaborator_returns_403()
+    {
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.CollaboratorUsername, "sam.rivera", "Not yours to delete from");
+
+        var response = await _client.DeleteAsync($"/api/challenges/{id}/options/1");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Update_on_a_missing_challenge_returns_404_not_403()
     {
         await AuthTestClient.SignInAsync(_client, AuthTestClient.CollaboratorUsername);
