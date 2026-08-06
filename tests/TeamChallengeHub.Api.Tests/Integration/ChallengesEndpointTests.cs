@@ -482,4 +482,133 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
         Assert.Contains(after!.Options, o => o.Id == option.Id);
         Assert.Equal("OptionSelected", after.Status);
     }
+
+    // Creates a challenge owned by `owner`, then leaves the client signed in as
+    // `actor`. Returns the created challenge's id.
+    private async Task<int> CreateChallengeAsThen(string owner, string actor, string title)
+    {
+        await AuthTestClient.SignInAsync(_client, owner);
+        var create = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest(title, "Notes."));
+        create.EnsureSuccessStatusCode();
+        var created = await create.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        await AuthTestClient.SignInAsync(_client, actor);
+        return created!.Id;
+    }
+
+    [Fact]
+    public async Task Update_by_the_owner_succeeds()
+    {
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.CollaboratorUsername, AuthTestClient.CollaboratorUsername, "Owner edits this");
+
+        var response = await _client.PutAsJsonAsync($"/api/challenges/{id}",
+            new UpdateChallengeRequest("Owner edited it", null));
+
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<ChallengeDto>();
+        Assert.Equal("Owner edited it", updated!.Title);
+    }
+
+    [Fact]
+    public async Task Update_by_a_non_owner_collaborator_returns_403()
+    {
+        // jordan.patel owns it; sam.rivera is a collaborator, not an admin.
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.CollaboratorUsername, "sam.rivera", "Someone else's challenge");
+
+        var response = await _client.PutAsJsonAsync($"/api/challenges/{id}",
+            new UpdateChallengeRequest("Hijacked", null));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Update_by_an_admin_on_someone_elses_challenge_succeeds()
+    {
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.CollaboratorUsername, AuthTestClient.AdminUsername, "Admin overrides this");
+
+        var response = await _client.PutAsJsonAsync($"/api/challenges/{id}",
+            new UpdateChallengeRequest("Admin edited it", null));
+
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<ChallengeDto>();
+        Assert.Equal("Admin edited it", updated!.Title);
+    }
+
+    [Fact]
+    public async Task AddOption_by_a_non_owner_collaborator_returns_403()
+    {
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.CollaboratorUsername, "sam.rivera", "Options are owned too");
+
+        var response = await _client.PostAsJsonAsync($"/api/challenges/{id}/options",
+            new CreateSolutionOptionRequest("An option from a stranger"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Delete_by_a_non_owner_collaborator_returns_403()
+    {
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.CollaboratorUsername, "sam.rivera", "Not yours to delete");
+
+        var response = await _client.DeleteAsync($"/api/challenges/{id}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_by_a_non_owner_collaborator_succeeds()
+    {
+        // The workflow is deliberately shared: someone other than the owner has
+        // to be able to review. A fresh challenge is Submitted, and
+        // Submitted -> ProblemStatementDrafted is an allowed transition.
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.CollaboratorUsername, "sam.rivera", "Reviewed by a peer");
+
+        var response = await _client.PutAsJsonAsync($"/api/challenges/{id}/status",
+            new StatusUpdateRequest("ProblemStatementDrafted"));
+
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<ChallengeDto>();
+        Assert.Equal("ProblemStatementDrafted", updated!.Status);
+    }
+
+    [Fact]
+    public async Task SelectOption_by_a_non_owner_collaborator_returns_403()
+    {
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.CollaboratorUsername, "sam.rivera", "Not yours to select on");
+
+        // 403 precedes the option-not-found check, so the option id needn't exist.
+        var response = await _client.PutAsync($"/api/challenges/{id}/options/1/select", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteOption_by_a_non_owner_collaborator_returns_403()
+    {
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.CollaboratorUsername, "sam.rivera", "Not yours to delete from");
+
+        var response = await _client.DeleteAsync($"/api/challenges/{id}/options/1");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Update_on_a_missing_challenge_returns_404_not_403()
+    {
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.CollaboratorUsername);
+
+        var response = await _client.PutAsJsonAsync("/api/challenges/9999",
+            new UpdateChallengeRequest("Nothing here", null));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }
