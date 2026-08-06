@@ -1,3 +1,4 @@
+using Anthropic.Models.Messages;
 using TeamChallengeHub.Api.Services;
 using Xunit;
 
@@ -61,6 +62,68 @@ public class ClaudeAiDraftServiceTests
             () => ClaudeAiDraftService.ParseOptions("""{"options":null}"""));
 
         Assert.Contains("no solution options", ex.Message);
+    }
+
+    [Fact]
+    public void ParseOptions_drops_a_null_element()
+    {
+        var ex = Assert.Throws<AiDraftUnavailableException>(
+            () => ClaudeAiDraftService.ParseOptions("""{"options":[null]}"""));
+
+        Assert.Contains("no solution options", ex.Message);
+    }
+
+    [Fact]
+    public void ParseOptions_drops_blank_and_whitespace_only_elements()
+    {
+        var ex = Assert.Throws<AiDraftUnavailableException>(
+            () => ClaudeAiDraftService.ParseOptions("""{"options":["","  "]}"""));
+
+        Assert.Contains("no solution options", ex.Message);
+    }
+
+    [Fact]
+    public void ParseOptions_keeps_a_good_option_and_trims_it_while_dropping_a_blank_sibling()
+    {
+        var result = ClaudeAiDraftService.ParseOptions(
+            """{"options":["  Automate the gates.  ","   "]}""");
+
+        Assert.Equal(new[] { "Automate the gates." }, result);
+    }
+
+    [Fact]
+    public void DecideText_throws_the_refused_message_on_refusal()
+    {
+        var ex = Assert.Throws<AiDraftUnavailableException>(
+            () => ClaudeAiDraftService.DecideText(StopReason.Refusal, "some partial text"));
+
+        Assert.Contains("declined", ex.Message);
+    }
+
+    [Fact]
+    public void DecideText_throws_the_unexpected_response_message_on_max_tokens()
+    {
+        var ex = Assert.Throws<AiDraftUnavailableException>(
+            () => ClaudeAiDraftService.DecideText(StopReason.MaxTokens, "a truncated but non-empty draft"));
+
+        Assert.Contains("unexpected response", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void DecideText_throws_the_unexpected_response_message_on_empty_text()
+    {
+        var ex = Assert.Throws<AiDraftUnavailableException>(
+            () => ClaudeAiDraftService.DecideText(StopReason.EndTurn, "   "));
+
+        Assert.Contains("unexpected response", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void DecideText_returns_the_text_on_the_happy_path()
+    {
+        var result = ClaudeAiDraftService.DecideText(StopReason.EndTurn, "Problem: deploys are slow.");
+
+        Assert.Equal("Problem: deploys are slow.", result);
     }
 
     [Fact]
