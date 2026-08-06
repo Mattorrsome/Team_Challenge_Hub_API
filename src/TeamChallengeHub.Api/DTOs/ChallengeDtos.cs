@@ -4,12 +4,12 @@ namespace TeamChallengeHub.Api.DTOs;
 
 public record CreateChallengeRequest(
     [Required, MaxLength(200)] string Title,
-    [Required] string RawNotes
+    [Required, MaxLength(4000)] string RawNotes
 );
 
 public record UpdateChallengeRequest(
     [Required, MaxLength(200)] string Title,
-    string? ProblemStatement
+    [MaxLength(4000)] string? ProblemStatement
 );
 
 public record StatusUpdateRequest(
