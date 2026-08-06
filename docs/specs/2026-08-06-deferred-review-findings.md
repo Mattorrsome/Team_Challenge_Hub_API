@@ -117,3 +117,24 @@ turning an assumption into a checked fact:
   `stop_reason`. Short demo notes will never exhaust the token budget, so this
   is the only cheap way to learn whether 8192 is genuinely sufficient with
   adaptive thinking sharing it.
+
+## 6. Full-exception logging is a residual key-exposure surface
+
+**Severity:** Minor, accepted — raised independently by two reviewers
+**Where:** the two `_logger.LogError(ex, "Claude drafting call failed during {Operation}.", operation)`
+call sites in `ClaudeAiDraftService.SendAsync`
+
+Passing the exception to `ILogger`'s exception overload renders its message and
+stack trace. Anthropic's error bodies are not believed to echo the API key or the
+request body, so this is fine today — but that is an assumption about a third
+party's error format, not a property this code enforces.
+
+**Why it stands:** the alternative is logging `ex.GetType().Name` and dropping the
+detail, which would make a real provider failure much harder to diagnose. The
+trade favours keeping the detail.
+
+**How it is mitigated instead:** the manual verification (section 5) now greps
+console output for `sk-ant` after the deliberately-bad-key step, which converts
+the assumption into a checked fact for that SDK version. Re-check it after an
+`Anthropic` package upgrade — the assumption is version-dependent, and nothing
+in the test suite can catch a change in it.
