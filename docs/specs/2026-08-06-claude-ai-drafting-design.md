@@ -228,7 +228,7 @@ options request after a deploy is measurably slower than the rest.
 
 ## Error Handling
 
-`ClaudeAiDraftService` translates four failure classes into
+`ClaudeAiDraftService` translates five failure classes into
 `AiDraftUnavailableException`:
 
 | Failure | Message theme |
@@ -237,6 +237,7 @@ options request after a deploy is measurably slower than the rest.
 | Timeout / IO failure | Unavailable — try again |
 | `StopReason == "refusal"` | Declined — edit the notes and retry |
 | No usable text block in the response | Unexpected response — try again |
+| Malformed or empty structured payload (options only) | Unexpected response — try again |
 
 Both controller actions wrap their single call:
 
@@ -317,6 +318,11 @@ of that decision.
 Tracked configuration stays `Provider: "mock"`, so a fresh clone behaves
 exactly as it does today. Enabling the real provider is a per-environment
 secret, never a commit.
+
+**Implementation order:** the API changes ship first and stand alone — until the
+frontend spec's changes land, a draft failure falls back to the existing generic
+snackbar, which is worse messaging but not a broken state. The frontend changes
+then have a real 503 to test against.
 
 ## Security & Privacy
 
