@@ -42,6 +42,7 @@ Out of scope:
 | Failure behaviour | 503 with a specific message, surfaced inline by the frontend | The generic ≥500 snackbar reads as "the app broke". An inline message next to the button tells the user the draft is unavailable and they can write it manually. |
 | Config surface | Provider, ApiKey, Model | Model in config allows a cost experiment without a rebuild. Effort, token limits, and prompts stay in code, where the tests that depend on their output live. |
 | Test seam | None | The only non-trivial logic is JSON → options list, which is testable as a static method. An interface with one production implementation, existing only so a fake can stand in for it, would prove less than the one-off manual verification below. |
+| Structured output via `Messages.Create<T>` | Rejected | The SDK's generic `Messages.Create<T>` with a `StructuredOutputModel` class generates the JSON schema and parses the result, which would delete both `OptionsFormat()` and `ParseOptions`. Not chosen: `ParseOptions` is the only unit-testable logic in the class, and the "no transport seam" decision above rests on that testability — deleting it would leave nothing to test. |
 
 ## Architecture
 
@@ -139,10 +140,18 @@ Common to both: no streaming, no tools, adaptive thinking left at the Claude
 Opus 5 default (the `Thinking` parameter is omitted), `Effort.Low` because both
 are short drafting tasks.
 
-`MaxTokens` is 2048 for the problem statement and 4096 for the options —
+`MaxTokens` is 8192 for the problem statement and 4096 for the options —
 deliberately above what the text needs, because `MaxTokens` caps thinking plus
 response text. A tight budget truncates the answer mid-sentence instead of
-failing cleanly.
+failing cleanly. The headroom matters more than it looks: no `Thinking`
+parameter is passed (adaptive thinking is the Claude Opus 5 default), and
+adaptive thinking draws from the same `MaxTokens` budget as the response text,
+so a budget sized only for the expected prose can be consumed by thinking
+before any output text is written. The original value here was 2048, which
+review found too tight for that reason; `MaxTokens` is a ceiling, not a spend
+commitment, so the extra headroom costs nothing on a normal draft. `ReadText`
+treats `stop_reason: "max_tokens"` as a failure rather than returning the
+partial text — see Error Handling.
 
 ### DraftProblemStatementAsync
 
@@ -228,14 +237,15 @@ options request after a deploy is measurably slower than the rest.
 
 ## Error Handling
 
-`ClaudeAiDraftService` translates five failure classes into
+`ClaudeAiDraftService` translates six failure classes into
 `AiDraftUnavailableException`:
 
 | Failure | Message theme |
 |---|---|
-| `AnthropicApiException` (rate limit, 5xx, bad key) | Unavailable — try again |
-| Timeout / IO failure | Unavailable — try again |
+| `AnthropicException` (rate limit, 5xx, bad key, malformed response body, IO failure) | Unavailable — try again |
+| Timeout | Unavailable — try again |
 | `StopReason == "refusal"` | Declined — edit the notes and retry |
+| `stop_reason: "max_tokens"` | Unexpected response — try again |
 | No usable text block in the response | Unexpected response — try again |
 | Malformed or empty structured payload (options only) | Unexpected response — try again |
 
@@ -314,9 +324,17 @@ manual pass below. This is the stated cost of that decision.
    three labels and the options list holds 2-3 materially different entries.
 3. Set a deliberately bad key. Confirm a 503 with the inline message — not a
    500, not a hang.
-4. Remove the key, keep `Provider=claude`. Confirm startup throws with the
+4. Grep the console output from step 3 for `sk-ant`. Confirm no match. The
+   SDK's error bodies are not believed to echo the key, but that is an
+   SDK-version-dependent assumption; this step checks it as a fact rather than
+   trusting it.
+5. Remove the key, keep `Provider=claude`. Confirm startup throws with the
    actionable message.
-5. `dotnet test` with no user-secrets set. All green on the mock path.
+6. Draft with roughly 4000 characters of real notes (the input cap) and
+   inspect `stop_reason` on both calls. Short demo notes never get close to
+   truncating, so this is the only cheap way to learn whether 8192 is actually
+   sufficient headroom with adaptive thinking on.
+7. `dotnet test` with no user-secrets set. All green on the mock path.
 
 ## Rollout
 

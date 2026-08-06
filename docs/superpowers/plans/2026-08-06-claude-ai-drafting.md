@@ -17,7 +17,7 @@
 - The API key must never appear in a tracked file. `appsettings.json` and `appsettings.Development.json` are both tracked.
 - `AiDrafting:Provider` stays `"mock"` in tracked config. A fresh clone must behave exactly as it does today.
 - Provider values are `mock` and `claude`. Default model is `claude-opus-5`.
-- `MaxTokens`: 2048 for the problem statement, 4096 for the options. Both are above what the text needs because `MaxTokens` caps thinking plus response text on Claude Opus 5.
+- `MaxTokens`: 8192 for the problem statement, 4096 for the options. Both are above what the text needs because `MaxTokens` caps thinking plus response text on Claude Opus 5, and adaptive thinking (no `Thinking` parameter is passed) draws from that same budget before any response text is written.
 - `Effort.Low` on both calls. Do **not** pass a `Thinking` parameter — adaptive is the Claude Opus 5 default.
 - Client `Timeout = TimeSpan.FromSeconds(30)`, `MaxRetries = 1`.
 - Input cap is 4000 characters, applied both as DTO validation and as defensive truncation in the service.
@@ -392,7 +392,7 @@ public class ClaudeAiDraftService : IAiDraftService
             operation: nameof(DraftProblemStatementAsync),
             systemPrompt: ProblemStatementSystemPrompt,
             userContent: Truncate(rawNotes),
-            maxTokens: 2048,
+            maxTokens: 8192,
             format: null);
 
         var text = ReadText(response);
