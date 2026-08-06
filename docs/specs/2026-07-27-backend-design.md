@@ -23,13 +23,13 @@ challenge through a controlled review status flow.
 In scope:
 - CRUD for challenges and solution options
 - Status transition validation (only defined moves allowed)
-- Mock AI drafting service behind a swappable interface
+- AI drafting behind a swappable interface, with a mock default and a real Claude provider
 - Seeded user list, identified via request header (no auth)
 - SQLite persistence via EF Core
 
 Out of scope:
 - Authentication/authorization (documented as a known gap, see Security)
-- Real LLM integration (interface is ready; implementation is mocked)
+- Streaming, tool use, prompt caching, and the Batches API for the Claude provider (see `2026-08-06-claude-ai-drafting-design.md`)
 - Multi-tenant/organization concepts
 
 ## Tech Stack
