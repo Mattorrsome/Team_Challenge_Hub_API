@@ -11,6 +11,10 @@ AI-assisted drafts of a problem statement and solution options (never
 auto-persisted), accept human-reviewed versions, select an option, and move a
 challenge through a controlled review status flow.
 
+**Note:** AI-assisted drafting is currently mocked — `MockAiDraftService`
+does a deterministic template transform, no LLM call. See
+[AI Drafting Service](#ai-drafting-service).
+
 ## Scope
 
 In scope:
@@ -148,6 +152,73 @@ structure; generates 2-3 templated option variations from the problem
 statement). No external calls. Documented as the seam for a real LLM
 provider (e.g. Claude API) — same interface, new implementation class, one
 DI registration line changes.
+
+### Options for a real implementation
+
+All options keep `IAiDraftService` unchanged; only the DI registration in
+`Program.cs:17` changes. Ranked from least to most work.
+
+**Option 1 — Claude API direct (recommended).** Add the `Anthropic` NuGet
+package and one `ClaudeAiDraftService` class. Two `client.Messages.Create`
+calls, one per interface method. `claude-opus-5`, adaptive thinking (the
+default — omit the parameter), `OutputConfig { Effort = Effort.Low }` since
+both prompts are short drafting tasks. Config: `ANTHROPIC_API_KEY` from
+environment / user-secrets, never appsettings.
+
+```csharp
+public class ClaudeAiDraftService(AnthropicClient client) : IAiDraftService
+{
+    public async Task<string> DraftProblemStatementAsync(string rawNotes)
+    {
+        var response = await client.Messages.Create(new MessageCreateParams
+        {
+            Model = "claude-opus-5",
+            MaxTokens = 1024,
+            OutputConfig = new OutputConfig { Effort = Effort.Low },
+            System = "Rewrite the delivery-challenge notes as a problem "
+                   + "statement with Problem / Impact / Context sections. "
+                   + "Respond with the statement only, no preamble.",
+            Messages = [new() { Role = Role.User, Content = rawNotes }],
+        });
+
+        return string.Concat(response.Content
+            .Select(b => b.Value).OfType<TextBlock>().Select(t => t.Text));
+    }
+    // DraftSolutionOptionsAsync: same shape + structured output (Option 2)
+}
+```
+
+Registration: `builder.Services.AddSingleton(new AnthropicClient());` plus
+`AddScoped<IAiDraftService, ClaudeAiDraftService>()`.
+
+**Option 2 — structured output for the options list.** `DraftSolutionOptionsAsync`
+returns `IReadOnlyList<string>`, so parsing prose into 2-3 options is the one
+place a raw text response is fragile. Add `OutputConfig.Format` with a
+`JsonOutputFormat` whose schema is `{ options: string[] }` and deserialize the
+single text block. Removes all splitting/line-parsing code. Do this as part of
+Option 1, not later.
+
+**Option 3 — hosted provider instead of the Claude API.** If the
+data-handling review (see Security & Privacy) rules out sending RawNotes to
+the first-party API, the same SDK surface is available via
+`AnthropicBedrockMantleClient` (`Anthropic.Bedrock`, model ID
+`anthropic.claude-opus-5`) or `AnthropicFoundryClient` (`Anthropic.Foundry`).
+Only the client construction changes; `ClaudeAiDraftService` is unchanged.
+
+**Not needed for this design:** streaming (drafts are short and the endpoints
+are request/response, not SSE), tool use (no tools to call), prompt caching
+(no large shared prefix), the Batches API (interactive endpoints).
+
+**Testing.** Integration tests must not make live API calls: the existing
+`WebApplicationFactory` fixture overrides DI back to `MockAiDraftService`, so
+`MockAiDraftServiceTests` and the end-to-end flow test stay offline and
+deterministic. The mock stays in the codebase for that reason, not as dead
+code.
+
+**Failure handling.** A provider outage or rate limit must not corrupt state —
+draft endpoints already persist nothing, so the correct behaviour is to map an
+`AnthropicApiException` to 503 and let the user retry. No partial writes are
+possible by construction.
 
 ## Human Review Gate
 
