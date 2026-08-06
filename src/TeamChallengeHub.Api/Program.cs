@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Anthropic;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -14,7 +15,34 @@ builder.Services.AddControllers();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
 
-builder.Services.AddScoped<IAiDraftService, MockAiDraftService>();
+builder.Services.Configure<AiDraftingOptions>(builder.Configuration.GetSection("AiDrafting"));
+var aiOptions = builder.Configuration.GetSection("AiDrafting").Get<AiDraftingOptions>() ?? new();
+
+if (aiOptions.Provider == AiDraftingProvider.Claude)
+{
+    // Fail at startup rather than on the first user click.
+    if (string.IsNullOrWhiteSpace(aiOptions.ApiKey))
+        throw new InvalidOperationException(
+            "AiDrafting:Provider is 'claude' but AiDrafting:ApiKey is not set. " +
+            "Use 'dotnet user-secrets set AiDrafting:ApiKey <key>' locally.");
+
+    // Singleton: the client owns an HttpClient. The SDK's default timeout is
+    // 10 minutes, which is unusable behind a UI click; with one retry the
+    // worst case is ~60s instead of ~30 minutes.
+    builder.Services.AddSingleton(new AnthropicClient
+    {
+        ApiKey = aiOptions.ApiKey,
+        Timeout = TimeSpan.FromSeconds(30),
+        MaxRetries = 1,
+    });
+    // TODO(Task 2): replace with ClaudeAiDraftService once it exists.
+    builder.Services.AddScoped<IAiDraftService, MockAiDraftService>();
+}
+else
+{
+    builder.Services.AddScoped<IAiDraftService, MockAiDraftService>();
+}
+
 builder.Services.AddScoped<IChallengeService, ChallengeService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 

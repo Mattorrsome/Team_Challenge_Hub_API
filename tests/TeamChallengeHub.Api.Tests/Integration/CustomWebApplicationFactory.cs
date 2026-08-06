@@ -16,6 +16,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
 
+        // Never construct a real AnthropicClient under test: no key on CI, no
+        // network call, deterministic draft output.
+        builder.UseSetting("AiDrafting:Provider", "mock");
+
         builder.ConfigureServices(services =>
         {
             var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
