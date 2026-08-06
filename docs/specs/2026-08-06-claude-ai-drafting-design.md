@@ -293,11 +293,16 @@ throws; malformed JSON throws. `MockAiDraftServiceTests` is unchanged.
 guarantees no `AnthropicClient` is constructed under test, so
 `ChallengesEndpointTests` stays offline and deterministic and CI needs no key.
 
-**Accepted gap.** There is no automated test of the API's 503 path or of the
-outgoing request shape — nothing can force the real client to fail without the
-seam this design declined. The frontend specs cover the UI half with a mocked
-503; the API half is covered by the manual pass below. This is the stated cost
-of that decision.
+**503 contract.** A second factory variant registers a stub `IAiDraftService`
+that throws `AiDraftUnavailableException`, so the controller's translation to
+`503 { error }` is covered end-to-end without a network call. The stub replaces
+the interface the design already has — no new seam.
+
+**Accepted gap.** What stays untested is the real provider path: whether the
+outgoing request is shaped correctly, and whether a genuine SDK failure maps to
+the exceptions caught. Nothing can force the real client to fail on demand
+without the transport seam this design declined, so that half is covered by the
+manual pass below. This is the stated cost of that decision.
 
 **Manual verification (once):**
 
