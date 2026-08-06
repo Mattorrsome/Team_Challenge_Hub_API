@@ -512,7 +512,7 @@ public class ClaudeAiDraftService : IAiDraftService
             throw new AiDraftUnavailableException(UnexpectedResponseMessage, ex);
         }
 
-        if (payload is null || payload.Options.Count == 0)
+        if (payload?.Options is null || payload.Options.Count == 0)
             throw new AiDraftUnavailableException(
                 "The AI returned no solution options. Please try again.");
 

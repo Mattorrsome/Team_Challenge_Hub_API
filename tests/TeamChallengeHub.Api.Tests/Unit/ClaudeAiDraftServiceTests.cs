@@ -46,6 +46,24 @@ public class ClaudeAiDraftServiceTests
     }
 
     [Fact]
+    public void ParseOptions_throws_when_the_options_key_is_missing()
+    {
+        var ex = Assert.Throws<AiDraftUnavailableException>(
+            () => ClaudeAiDraftService.ParseOptions("""{}"""));
+
+        Assert.Contains("no solution options", ex.Message);
+    }
+
+    [Fact]
+    public void ParseOptions_throws_when_the_options_value_is_null()
+    {
+        var ex = Assert.Throws<AiDraftUnavailableException>(
+            () => ClaudeAiDraftService.ParseOptions("""{"options":null}"""));
+
+        Assert.Contains("no solution options", ex.Message);
+    }
+
+    [Fact]
     public void Truncate_leaves_short_text_untouched()
     {
         Assert.Equal("Deploys are slow.", ClaudeAiDraftService.Truncate("Deploys are slow."));

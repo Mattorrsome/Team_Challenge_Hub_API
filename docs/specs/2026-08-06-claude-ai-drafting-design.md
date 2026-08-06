@@ -214,7 +214,7 @@ internal static IReadOnlyList<string> ParseOptions(string json)
             "The AI returned an unexpected response. Please try again.", ex);
     }
 
-    if (payload is null || payload.Options.Count == 0)
+    if (payload?.Options is null || payload.Options.Count == 0)
         throw new AiDraftUnavailableException(
             "The AI returned no solution options. Please try again.");
 
