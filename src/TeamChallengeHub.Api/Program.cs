@@ -35,8 +35,7 @@ if (aiOptions.Provider == AiDraftingProvider.Claude)
         Timeout = TimeSpan.FromSeconds(30),
         MaxRetries = 1,
     });
-    // TODO(Task 2): replace with ClaudeAiDraftService once it exists.
-    builder.Services.AddScoped<IAiDraftService, MockAiDraftService>();
+    builder.Services.AddScoped<IAiDraftService, ClaudeAiDraftService>();
 }
 else
 {
