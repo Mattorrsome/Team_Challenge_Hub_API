@@ -336,6 +336,20 @@ manual pass below. This is the stated cost of that decision.
    sufficient headroom with adaptive thinking on.
 7. `dotnet test` with no user-secrets set. All green on the mock path.
 
+**Verification status (2026-08-08):**
+
+| Step | Result |
+|---|---|
+| 1 | Done. `dotnet user-secrets` holds `Provider=claude` + a real key; no tracked file changed. |
+| 2 | Blocked, not a code issue. Live call reaches Anthropic (auth accepted) and fails with `invalid_request_error: Your credit balance is too low` — Console account has $0 credit. Re-run once credit is added. |
+| 3 | Done. Bad key → `503 {"error":"AI drafting is unavailable right now. Please try again."}`. Not a 500, no hang. |
+| 4 | Done. Grepped the run log for the bad key string and for `sk-ant`: no match. Logged exception is `Anthropic.Exceptions.AnthropicUnauthorizedException` / `"invalid x-api-key"` only. |
+| 5 | Not re-run this pass (covered by the startup-throw code path in Decisions/DI wiring, not exercised live). |
+| 6 | **Open**, blocked on the same $0 credit as step 2 — needs a real call to inspect `stop_reason`. |
+| 7 | Done. `dotnet test` → 90/90 passed, mock path forced by `CustomWebApplicationFactory` regardless of the real key sitting in user-secrets. |
+
+Open items before this design is fully verified: step 2 (real draft output), step 5 (startup throw), step 6 (`stop_reason` headroom check) — all pending Console credit except step 5.
+
 ## Rollout
 
 Tracked configuration stays `Provider: "mock"`, so a fresh clone behaves
