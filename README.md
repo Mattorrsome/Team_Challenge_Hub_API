@@ -39,6 +39,35 @@ dotnet run --project src/TeamChallengeHub.Api
 dotnet test
 ```
 
+## AI Drafting
+
+The two draft endpoints run through `IAiDraftService`, selected by
+configuration:
+
+| `AiDrafting:Provider` | Implementation | Behaviour |
+|---|---|---|
+| `mock` (default) | `MockAiDraftService` | Deterministic template transform, no external calls |
+| `claude` | `ClaudeAiDraftService` | Real Claude API calls (`claude-opus-5` by default) |
+
+A fresh clone runs on `mock`, so no key is needed to build, test, or demo.
+
+To use the real provider locally:
+
+```bash
+dotnet user-secrets set AiDrafting:Provider claude --project src/TeamChallengeHub.Api
+dotnet user-secrets set AiDrafting:ApiKey <your-key> --project src/TeamChallengeHub.Api
+```
+
+Both settings go in user-secrets deliberately: no tracked file should say
+`claude` or hold a key. In a deployment, use the `AiDrafting__Provider` and
+`AiDrafting__ApiKey` environment variables or a key vault. Startup fails with
+an actionable message if the provider is `claude` and no key is configured.
+
+`RawNotes` and `ProblemStatement` are sent to Anthropic when the provider is
+`claude`, and both are capped at 4000 characters. See the design spec's
+Security & Privacy section — a data-handling review is due before enabling
+this outside a local demo.
+
 ## Authentication
 
 Cookie-based sessions. `POST /api/auth/signup` and `POST /api/auth/signin`

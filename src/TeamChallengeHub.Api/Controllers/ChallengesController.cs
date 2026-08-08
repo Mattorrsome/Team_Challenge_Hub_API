@@ -59,8 +59,17 @@ public class ChallengesController : ControllerBase
         var challenge = await _challengeService.GetByIdAsync(id);
         if (challenge is null) return NotFound();
 
-        var draft = await _aiDraftService.DraftProblemStatementAsync(challenge.RawNotes);
-        return Ok(new DraftProblemStatementResponse(draft));
+        try
+        {
+            var draft = await _aiDraftService.DraftProblemStatementAsync(challenge.RawNotes);
+            return Ok(new DraftProblemStatementResponse(draft));
+        }
+        catch (AiDraftUnavailableException ex)
+        {
+            // Nothing is persisted by this endpoint, so a failure costs the user
+            // one click and leaves no partial state. The message is user-facing.
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = ex.Message });
+        }
     }
 
     [HttpPost("{id}/draft-solution-options")]
@@ -70,8 +79,15 @@ public class ChallengesController : ControllerBase
         if (challenge is null) return NotFound();
         if (challenge.ProblemStatement is null) return BadRequest(new { error = "Challenge has no accepted problem statement yet." });
 
-        var options = await _aiDraftService.DraftSolutionOptionsAsync(challenge.ProblemStatement);
-        return Ok(new DraftSolutionOptionsResponse(options));
+        try
+        {
+            var options = await _aiDraftService.DraftSolutionOptionsAsync(challenge.ProblemStatement);
+            return Ok(new DraftSolutionOptionsResponse(options));
+        }
+        catch (AiDraftUnavailableException ex)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = ex.Message });
+        }
     }
 
     [HttpPost("{id}/options")]
