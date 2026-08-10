@@ -1,0 +1,317 @@
+{
+  ".claude/settings.json": {
+    "mtime": 1785156740.8024879,
+    "ast_hash": "f6794ee9e595a8e1e64bc6eea94a6174",
+    "semantic_hash": "f6794ee9e595a8e1e64bc6eea94a6174"
+  },
+  "TeamChallengeHub.Api.sln": {
+    "mtime": 1785410992.3296537,
+    "ast_hash": "2f4dbf9002500a42f2cf307954ad1bdf",
+    "semantic_hash": "2f4dbf9002500a42f2cf307954ad1bdf"
+  },
+  "src/TeamChallengeHub.Api/Controllers/AuthController.cs": {
+    "mtime": 1785918250.71306,
+    "ast_hash": "58ed103bd55fac4c7e8aa5315d04f38f",
+    "semantic_hash": "58ed103bd55fac4c7e8aa5315d04f38f"
+  },
+  "src/TeamChallengeHub.Api/Controllers/ChallengesController.cs": {
+    "mtime": 1786173265.6959467,
+    "ast_hash": "9ec3a54dd77c69b4a919bfc0fe04cb7d",
+    "semantic_hash": "9ec3a54dd77c69b4a919bfc0fe04cb7d"
+  },
+  "src/TeamChallengeHub.Api/Controllers/UsersController.cs": {
+    "mtime": 1785918250.7142558,
+    "ast_hash": "414d9b4022a40f0b08c2367d1c61d111",
+    "semantic_hash": "414d9b4022a40f0b08c2367d1c61d111"
+  },
+  "src/TeamChallengeHub.Api/DTOs/AuthDtos.cs": {
+    "mtime": 1785918250.7142558,
+    "ast_hash": "401ff794ee609ea764147f1b3c601198",
+    "semantic_hash": "401ff794ee609ea764147f1b3c601198"
+  },
+  "src/TeamChallengeHub.Api/DTOs/ChallengeDtos.cs": {
+    "mtime": 1786173265.6969438,
+    "ast_hash": "1eea673c266ccfa73c01811fc099833a",
+    "semantic_hash": "1eea673c266ccfa73c01811fc099833a"
+  },
+  "src/TeamChallengeHub.Api/DTOs/SolutionOptionDtos.cs": {
+    "mtime": 1785410992.3334208,
+    "ast_hash": "34b056923b79772278027249617e054a",
+    "semantic_hash": "34b056923b79772278027249617e054a"
+  },
+  "src/TeamChallengeHub.Api/DTOs/UserDto.cs": {
+    "mtime": 1785918250.7152648,
+    "ast_hash": "1b9ad725f98e923ce5cafb12060629b9",
+    "semantic_hash": "1b9ad725f98e923ce5cafb12060629b9"
+  },
+  "src/TeamChallengeHub.Api/Data/AppDbContext.cs": {
+    "mtime": 1785918250.7152648,
+    "ast_hash": "f97fe7f72346e7ea93e4a96249cc4a89",
+    "semantic_hash": "f97fe7f72346e7ea93e4a96249cc4a89"
+  },
+  "src/TeamChallengeHub.Api/Data/DbSeeder.cs": {
+    "mtime": 1785918250.7168002,
+    "ast_hash": "4fb5cef9f0bf9c3c2f49a4248f02da99",
+    "semantic_hash": "4fb5cef9f0bf9c3c2f49a4248f02da99"
+  },
+  "src/TeamChallengeHub.Api/Data/Entities/Challenge.cs": {
+    "mtime": 1785410992.3344214,
+    "ast_hash": "89f398dbeaa4ed58e0c4153109b664a6",
+    "semantic_hash": "89f398dbeaa4ed58e0c4153109b664a6"
+  },
+  "src/TeamChallengeHub.Api/Data/Entities/ChallengeStatus.cs": {
+    "mtime": 1785410992.3354185,
+    "ast_hash": "68fe3c0d778c3ecb14d3415cedd1c256",
+    "semantic_hash": "68fe3c0d778c3ecb14d3415cedd1c256"
+  },
+  "src/TeamChallengeHub.Api/Data/Entities/SolutionOption.cs": {
+    "mtime": 1785410992.3354185,
+    "ast_hash": "eeecc346e1edb59e2819ca173adb9191",
+    "semantic_hash": "eeecc346e1edb59e2819ca173adb9191"
+  },
+  "src/TeamChallengeHub.Api/Data/Entities/User.cs": {
+    "mtime": 1785918250.7168002,
+    "ast_hash": "6a286fb86c33ae82119f470b707fc801",
+    "semantic_hash": "6a286fb86c33ae82119f470b707fc801"
+  },
+  "src/TeamChallengeHub.Api/Data/Entities/UserRole.cs": {
+    "mtime": 1785918250.718365,
+    "ast_hash": "aee588da7d954676b410b91ae08bcaa3",
+    "semantic_hash": "aee588da7d954676b410b91ae08bcaa3"
+  },
+  "src/TeamChallengeHub.Api/Extensions/ClaimsPrincipalExtensions.cs": {
+    "mtime": 1785918250.7190664,
+    "ast_hash": "7137b2fa5b1328c5f0d0d966c01c937d",
+    "semantic_hash": "7137b2fa5b1328c5f0d0d966c01c937d"
+  },
+  "src/TeamChallengeHub.Api/Migrations/20260730062640_InitialCreate.Designer.cs": {
+    "mtime": 1785410992.3375835,
+    "ast_hash": "5dba29db0cd6ebc45222ac66d1884fcf",
+    "semantic_hash": "5dba29db0cd6ebc45222ac66d1884fcf"
+  },
+  "src/TeamChallengeHub.Api/Migrations/20260730062640_InitialCreate.cs": {
+    "mtime": 1785410992.3385837,
+    "ast_hash": "e3f253efd0ea6bb5b38ec8c27b5f2727",
+    "semantic_hash": "e3f253efd0ea6bb5b38ec8c27b5f2727"
+  },
+  "src/TeamChallengeHub.Api/Migrations/20260804102527_AddUserCredentialsAndRoles.Designer.cs": {
+    "mtime": 1785918250.7190664,
+    "ast_hash": "7eddbd81048fd383abde06d5392f085c",
+    "semantic_hash": "7eddbd81048fd383abde06d5392f085c"
+  },
+  "src/TeamChallengeHub.Api/Migrations/20260804102527_AddUserCredentialsAndRoles.cs": {
+    "mtime": 1785918250.7203572,
+    "ast_hash": "15a223ef89d297e44beb5fd0a9633e7a",
+    "semantic_hash": "15a223ef89d297e44beb5fd0a9633e7a"
+  },
+  "src/TeamChallengeHub.Api/Migrations/AppDbContextModelSnapshot.cs": {
+    "mtime": 1785918250.7203572,
+    "ast_hash": "7ab159ac0c254b5d607e003e68acc623",
+    "semantic_hash": "7ab159ac0c254b5d607e003e68acc623"
+  },
+  "src/TeamChallengeHub.Api/Program.cs": {
+    "mtime": 1786173265.6979415,
+    "ast_hash": "8579c000af945a3b62287445a71f21e1",
+    "semantic_hash": "8579c000af945a3b62287445a71f21e1"
+  },
+  "src/TeamChallengeHub.Api/Properties/launchSettings.json": {
+    "mtime": 1785410992.3401363,
+    "ast_hash": "0c8655e3fe82106eb1490bb8a2c1a1f3",
+    "semantic_hash": "0c8655e3fe82106eb1490bb8a2c1a1f3"
+  },
+  "src/TeamChallengeHub.Api/Services/AiDraftUnavailableException.cs": {
+    "mtime": 1786173265.6979415,
+    "ast_hash": "9e9a84f673f717dcedc320936597afb3",
+    "semantic_hash": "9e9a84f673f717dcedc320936597afb3"
+  },
+  "src/TeamChallengeHub.Api/Services/AiDraftingOptions.cs": {
+    "mtime": 1786173265.6989489,
+    "ast_hash": "a2caf9653433ba8121e481af698ef22f",
+    "semantic_hash": "a2caf9653433ba8121e481af698ef22f"
+  },
+  "src/TeamChallengeHub.Api/Services/ChallengeService.cs": {
+    "mtime": 1785780678.986059,
+    "ast_hash": "48238ebfd38cfec0564e3417b5c0e71c",
+    "semantic_hash": "48238ebfd38cfec0564e3417b5c0e71c"
+  },
+  "src/TeamChallengeHub.Api/Services/ClaudeAiDraftService.cs": {
+    "mtime": 1786173265.6989489,
+    "ast_hash": "e24e818306fcf6a15999fa9a8f2ca0fc",
+    "semantic_hash": "e24e818306fcf6a15999fa9a8f2ca0fc"
+  },
+  "src/TeamChallengeHub.Api/Services/IAiDraftService.cs": {
+    "mtime": 1785410992.34064,
+    "ast_hash": "099af3b793780403b2556f21daeaaa39",
+    "semantic_hash": "099af3b793780403b2556f21daeaaa39"
+  },
+  "src/TeamChallengeHub.Api/Services/IChallengeService.cs": {
+    "mtime": 1785780678.986059,
+    "ast_hash": "f35ac4ac938c14fc8be06395f6665279",
+    "semantic_hash": "f35ac4ac938c14fc8be06395f6665279"
+  },
+  "src/TeamChallengeHub.Api/Services/MockAiDraftService.cs": {
+    "mtime": 1785410992.3421288,
+    "ast_hash": "cc50702aed4da579f1f905cc5a31fea5",
+    "semantic_hash": "cc50702aed4da579f1f905cc5a31fea5"
+  },
+  "src/TeamChallengeHub.Api/TeamChallengeHub.Api.csproj": {
+    "mtime": 1786173265.7009325,
+    "ast_hash": "7c27eb37ff03cf72ec4b1f974e19eeea",
+    "semantic_hash": "7c27eb37ff03cf72ec4b1f974e19eeea"
+  },
+  "src/TeamChallengeHub.Api/appsettings.Development.json": {
+    "mtime": 1785410992.3421288,
+    "ast_hash": "804b473502a4c415cf75db61c56c32aa",
+    "semantic_hash": "804b473502a4c415cf75db61c56c32aa"
+  },
+  "src/TeamChallengeHub.Api/appsettings.json": {
+    "mtime": 1786173265.7009325,
+    "ast_hash": "3bd115115a04448474c794fd483e785c",
+    "semantic_hash": "3bd115115a04448474c794fd483e785c"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Integration/AuthEndpointTests.cs": {
+    "mtime": 1785918250.7217655,
+    "ast_hash": "0ae0aa59792b24625d27f5c4473bed7b",
+    "semantic_hash": "0ae0aa59792b24625d27f5c4473bed7b"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Integration/AuthTestClient.cs": {
+    "mtime": 1785918250.7217655,
+    "ast_hash": "a5a41989147f401b83c3d3d496b808e3",
+    "semantic_hash": "a5a41989147f401b83c3d3d496b808e3"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Integration/ChallengeInputCapTests.cs": {
+    "mtime": 1786173265.7020266,
+    "ast_hash": "49d9a8f695e0e2942a91e81c1bffbc87",
+    "semantic_hash": "49d9a8f695e0e2942a91e81c1bffbc87"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Integration/ChallengesEndpointTests.cs": {
+    "mtime": 1785996287.7537534,
+    "ast_hash": "519095e28870053f466ddf6da2531c87",
+    "semantic_hash": "519095e28870053f466ddf6da2531c87"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Integration/CustomWebApplicationFactory.cs": {
+    "mtime": 1786173265.7030294,
+    "ast_hash": "8514a5419ce15b6dcf4c303e08743c7b",
+    "semantic_hash": "8514a5419ce15b6dcf4c303e08743c7b"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Integration/DraftFailureEndpointTests.cs": {
+    "mtime": 1786173265.7030294,
+    "ast_hash": "921419e3cb27185f39205e607283ef26",
+    "semantic_hash": "921419e3cb27185f39205e607283ef26"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Integration/SqliteWebApplicationFactory.cs": {
+    "mtime": 1786173265.7040267,
+    "ast_hash": "364398a075dbb72b9b96c378d96a895d",
+    "semantic_hash": "364398a075dbb72b9b96c378d96a895d"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Integration/ThrowingAiDraftServiceFactory.cs": {
+    "mtime": 1786173265.7040267,
+    "ast_hash": "5974652c7b90c12850c29596c5f83c59",
+    "semantic_hash": "5974652c7b90c12850c29596c5f83c59"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Integration/UsersEndpointTests.cs": {
+    "mtime": 1785918250.7232144,
+    "ast_hash": "e9b50af7a40699e9da392932deb3397d",
+    "semantic_hash": "e9b50af7a40699e9da392932deb3397d"
+  },
+  "tests/TeamChallengeHub.Api.Tests/TeamChallengeHub.Api.Tests.csproj": {
+    "mtime": 1785410992.3461215,
+    "ast_hash": "2b0e7d25c1ac4aa8c5d00d84b63fcc78",
+    "semantic_hash": "2b0e7d25c1ac4aa8c5d00d84b63fcc78"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Unit/AiDraftingOptionsTests.cs": {
+    "mtime": 1786173265.7050242,
+    "ast_hash": "056cb03cdb6beeffa549cfdd185a4189",
+    "semantic_hash": "056cb03cdb6beeffa549cfdd185a4189"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Unit/AppDbContextSeedTests.cs": {
+    "mtime": 1785410992.3474505,
+    "ast_hash": "d2fe923cb4554b00646a0da895582f5c",
+    "semantic_hash": "d2fe923cb4554b00646a0da895582f5c"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Unit/ChallengeServiceTests.cs": {
+    "mtime": 1785780678.986059,
+    "ast_hash": "e93b161f9609bf9a3a116ac98de7a100",
+    "semantic_hash": "e93b161f9609bf9a3a116ac98de7a100"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Unit/ClaimsPrincipalExtensionsTests.cs": {
+    "mtime": 1785918250.7246406,
+    "ast_hash": "bf473d6e2a60a881cb7bfa2d92805473",
+    "semantic_hash": "bf473d6e2a60a881cb7bfa2d92805473"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Unit/ClaudeAiDraftServiceTests.cs": {
+    "mtime": 1786173265.7050242,
+    "ast_hash": "3bd0c0ae93a7056d71d786efacfac56e",
+    "semantic_hash": "3bd0c0ae93a7056d71d786efacfac56e"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Unit/DbSeederTests.cs": {
+    "mtime": 1785918250.7246406,
+    "ast_hash": "a7704007239f1955274a5a4cac5c3e9f",
+    "semantic_hash": "a7704007239f1955274a5a4cac5c3e9f"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Unit/MockAiDraftServiceTests.cs": {
+    "mtime": 1785410992.3479533,
+    "ast_hash": "12e2f208656ff13e81e30f08a3df1c5c",
+    "semantic_hash": "12e2f208656ff13e81e30f08a3df1c5c"
+  },
+  "tests/TeamChallengeHub.Api.Tests/Unit/PasswordHashingTests.cs": {
+    "mtime": 1785918250.7246406,
+    "ast_hash": "0bd14297aa4f6b78d171b4f6565b1b2c",
+    "semantic_hash": "0bd14297aa4f6b78d171b4f6565b1b2c"
+  },
+  ".claude/compress-spec-plan/SKILL.md": {
+    "mtime": 1786173265.6897044,
+    "ast_hash": "7d7081c7893a3d7ee72c32f578f409fe",
+    "semantic_hash": "7d7081c7893a3d7ee72c32f578f409fe"
+  },
+  "README.md": {
+    "mtime": 1786173265.692444,
+    "ast_hash": "3bbe2003c8c9d41da312a0b4e95fcd1e",
+    "semantic_hash": "3bbe2003c8c9d41da312a0b4e95fcd1e"
+  },
+  "docs/2026-07-31-gap-analysis.md": {
+    "mtime": 1785843622.6651974,
+    "ast_hash": "a6b196e5e1da595c69f45a7f060df8c9",
+    "semantic_hash": "a6b196e5e1da595c69f45a7f060df8c9"
+  },
+  "docs/specs/2026-07-27-backend-design.md": {
+    "mtime": 1786173265.6929493,
+    "ast_hash": "d0d741e62dc622d8199c6d5815ac6a34",
+    "semantic_hash": "d0d741e62dc622d8199c6d5815ac6a34"
+  },
+  "docs/specs/2026-08-03-auth-roles-backend.md": {
+    "mtime": 1785918959.636102,
+    "ast_hash": "7174fc9dba295a0085e3c8a35a36faae",
+    "semantic_hash": "7174fc9dba295a0085e3c8a35a36faae"
+  },
+  "docs/specs/2026-08-05-challenge-ownership-backend.md": {
+    "mtime": 1785918920.7113688,
+    "ast_hash": "82155b1d13cffb55fbe6754edb93e98e",
+    "semantic_hash": "82155b1d13cffb55fbe6754edb93e98e"
+  },
+  "docs/specs/2026-08-06-claude-ai-drafting-design.md": {
+    "mtime": 1786177561.5389607,
+    "ast_hash": "56153b7f55eef68a3ef6f0134d5453d7",
+    "semantic_hash": "56153b7f55eef68a3ef6f0134d5453d7"
+  },
+  "docs/specs/2026-08-06-deferred-review-findings.md": {
+    "mtime": 1786173265.6939526,
+    "ast_hash": "b0338dc991b6ee3424635e4f951cfaa6",
+    "semantic_hash": "b0338dc991b6ee3424635e4f951cfaa6"
+  },
+  "docs/superpowers/plans/2026-07-29-backend-api.md": {
+    "mtime": 1785488813.6493506,
+    "ast_hash": "b72e6e9050c0cfa734e5c258abf738b9",
+    "semantic_hash": "b72e6e9050c0cfa734e5c258abf738b9"
+  },
+  "docs/superpowers/plans/2026-08-04-auth-roles-backend.md": {
+    "mtime": 1785918250.7118492,
+    "ast_hash": "804edcd311e6dde8adb4e591058325cb",
+    "semantic_hash": "804edcd311e6dde8adb4e591058325cb"
+  },
+  "docs/superpowers/plans/2026-08-06-claude-ai-drafting.md": {
+    "mtime": 1786173265.6949494,
+    "ast_hash": "535bc8495146f950a3138efb3e4bb448",
+    "semantic_hash": "535bc8495146f950a3138efb3e4bb448"
+  }
+}
