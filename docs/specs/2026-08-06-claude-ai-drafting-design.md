@@ -67,7 +67,7 @@ ChallengesController
   {
       public AiDraftingProvider Provider { get; set; } = AiDraftingProvider.Mock;
       public string? ApiKey { get; set; }
-      public string Model { get; set; } = "claude-opus-5";
+      public string Model { get; set; } = "claude-sonnet-4-6";
   }
   ```
 
@@ -82,7 +82,7 @@ ChallengesController
   resolved by `dotnet add package`, not guessed here) and
   `<InternalsVisibleTo Include="TeamChallengeHub.Api.Tests" />`.
 - `Program.cs:17` — the single DI line becomes a provider branch.
-- `appsettings.json` — add `"AiDrafting": { "Provider": "mock", "Model": "claude-opus-5" }`.
+- `appsettings.json` — add `"AiDrafting": { "Provider": "mock", "Model": "claude-sonnet-4-6" }`.
   **No key**: both appsettings files are tracked in git.
 - `DTOs/ChallengeDtos.cs` — length caps (see Input Caps).
 - `README.md` — how to enable the real provider.

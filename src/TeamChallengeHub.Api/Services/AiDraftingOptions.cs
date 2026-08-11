@@ -17,5 +17,5 @@ public class AiDraftingOptions
 
     public string? ApiKey { get; set; }
 
-    public string Model { get; set; } = "claude-opus-5";
+    public string Model { get; set; } = "claude-sonnet-4-6";
 }
