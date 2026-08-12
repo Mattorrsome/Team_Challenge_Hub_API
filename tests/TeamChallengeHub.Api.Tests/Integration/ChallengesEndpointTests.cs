@@ -682,4 +682,20 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
         Assert.Equal("Jordan Patel", fetched!.SubmittedByName);
         Assert.NotEqual("Alex Kim", fetched.SubmittedByName);
     }
+
+    [Fact]
+    public async Task PostChallenge_returns_the_authors_display_name_in_the_created_body()
+    {
+        // CreateAsync builds its entity in memory rather than reading it back, so
+        // this is the one ChallengeDto path a missing Include does not cover.
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
+
+        var response = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Named on creation", "Notes."));
+
+        response.EnsureSuccessStatusCode();
+        var created = await response.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        Assert.Equal("Alex Kim", created!.SubmittedByName);
+    }
 }

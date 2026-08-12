@@ -52,6 +52,12 @@ public class ChallengeService : IChallengeService
 
         _db.Challenges.Add(challenge);
         await _db.SaveChangesAsync();
+
+        // The entity was built in memory, so its author navigation property is
+        // not populated — but the 201 body is a ChallengeDto like any other and
+        // has to carry the name.
+        await _db.Entry(challenge).Reference(c => c.SubmittedByUser).LoadAsync();
+
         return challenge;
     }
 
