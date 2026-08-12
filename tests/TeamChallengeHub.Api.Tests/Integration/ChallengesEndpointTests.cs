@@ -179,12 +179,19 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
         var afterSelect = await selectResponse.Content.ReadFromJsonAsync<ChallengeDto>();
         Assert.Equal("OptionSelected", afterSelect!.Status);
         Assert.True(afterSelect.Options.Single(o => o.Id == option.Id).IsSelected);
+        // These two PUTs carry the author's name only because their actions discard
+        // the entity their service method loaded and re-fetch through GetByIdAsync,
+        // which is the query that Includes the author. Returning the service's own
+        // entity instead — FindAsync populates no navigation — would blank the field
+        // and break no other test in this file.
+        Assert.Equal("Alex Kim", afterSelect.SubmittedByName);
 
         var reviewResponse = await _client.PutAsJsonAsync($"/api/challenges/{created.Id}/status",
             new StatusUpdateRequest("InReview"));
         reviewResponse.EnsureSuccessStatusCode();
         var afterReview = await reviewResponse.Content.ReadFromJsonAsync<ChallengeDto>();
         Assert.Equal("InReview", afterReview!.Status);
+        Assert.Equal("Alex Kim", afterReview.SubmittedByName);
 
         var approveResponse = await _client.PutAsJsonAsync($"/api/challenges/{created.Id}/status",
             new StatusUpdateRequest("Approved"));
@@ -615,50 +622,41 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
     [Fact]
     public async Task GetById_returns_the_authors_display_name()
     {
-        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
+        // alex.kim is seeded user id 1, display name "Alex Kim".
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.AdminUsername, AuthTestClient.AdminUsername, "Named author");
 
-        var create = await _client.PostAsJsonAsync("/api/challenges",
-            new CreateChallengeRequest("Named author", "Notes."));
-        create.EnsureSuccessStatusCode();
-        var created = await create.Content.ReadFromJsonAsync<ChallengeDto>();
-
-        var response = await _client.GetAsync($"/api/challenges/{created!.Id}");
+        var response = await _client.GetAsync($"/api/challenges/{id}");
         response.EnsureSuccessStatusCode();
         var fetched = await response.Content.ReadFromJsonAsync<ChallengeDto>();
 
-        // alex.kim is seeded user id 1, display name "Alex Kim".
         Assert.Equal("Alex Kim", fetched!.SubmittedByName);
     }
 
     [Fact]
     public async Task GetAll_returns_the_authors_display_name_on_each_item()
     {
-        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
-
-        var create = await _client.PostAsJsonAsync("/api/challenges",
-            new CreateChallengeRequest("Named author in the list", "Notes."));
-        create.EnsureSuccessStatusCode();
-        var created = await create.Content.ReadFromJsonAsync<ChallengeDto>();
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.AdminUsername, AuthTestClient.AdminUsername, "Named author in the list");
 
         var response = await _client.GetAsync("/api/challenges");
         response.EnsureSuccessStatusCode();
         var all = await response.Content.ReadFromJsonAsync<List<ChallengeDto>>();
 
-        var mine = all!.Single(c => c.Id == created!.Id);
-        Assert.Equal("Alex Kim", mine.SubmittedByName);
+        Assert.Equal("Alex Kim", all!.Single(c => c.Id == id).SubmittedByName);
+        // An admin's list is unscoped, and the class shares one database, so this
+        // covers whatever other authors' challenges the class has created —
+        // without depending on which tests ran first.
+        Assert.All(all, c => Assert.NotEmpty(c.SubmittedByName));
     }
 
     [Fact]
     public async Task Update_returns_the_authors_display_name()
     {
-        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.AdminUsername, AuthTestClient.AdminUsername, "Author survives an update");
 
-        var create = await _client.PostAsJsonAsync("/api/challenges",
-            new CreateChallengeRequest("Author survives an update", "Notes."));
-        create.EnsureSuccessStatusCode();
-        var created = await create.Content.ReadFromJsonAsync<ChallengeDto>();
-
-        var response = await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}",
+        var response = await _client.PutAsJsonAsync($"/api/challenges/{id}",
             new UpdateChallengeRequest("Author survives an edited update", null));
         response.EnsureSuccessStatusCode();
         var updated = await response.Content.ReadFromJsonAsync<ChallengeDto>();
