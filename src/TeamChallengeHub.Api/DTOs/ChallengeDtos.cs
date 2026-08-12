@@ -23,6 +23,7 @@ public record ChallengeDto(
     string? ProblemStatement,
     string Status,
     int SubmittedByUserId,
+    string SubmittedByName,
     DateTime CreatedAt,
     DateTime UpdatedAt,
     List<SolutionOptionDto> Options

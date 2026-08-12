@@ -56,11 +56,17 @@ public class ChallengeService : IChallengeService
     }
 
     public Task<Challenge?> GetByIdAsync(int id) =>
-        _db.Challenges.Include(c => c.Options).FirstOrDefaultAsync(c => c.Id == id);
+        _db.Challenges
+            .Include(c => c.Options)
+            .Include(c => c.SubmittedByUser)
+            .FirstOrDefaultAsync(c => c.Id == id);
 
     public async Task<List<Challenge>> GetAllAsync(ChallengeStatus? status, int? userId)
     {
-        var query = _db.Challenges.Include(c => c.Options).AsQueryable();
+        var query = _db.Challenges
+            .Include(c => c.Options)
+            .Include(c => c.SubmittedByUser)
+            .AsQueryable();
         if (status.HasValue) query = query.Where(c => c.Status == status.Value);
         if (userId.HasValue) query = query.Where(c => c.SubmittedByUserId == userId.Value);
         return await query.ToListAsync();
@@ -68,7 +74,10 @@ public class ChallengeService : IChallengeService
 
     public async Task<Challenge?> UpdateAsync(int id, string title, string? problemStatement)
     {
-        var challenge = await _db.Challenges.Include(c => c.Options).FirstOrDefaultAsync(c => c.Id == id);
+        var challenge = await _db.Challenges
+            .Include(c => c.Options)
+            .Include(c => c.SubmittedByUser)
+            .FirstOrDefaultAsync(c => c.Id == id);
         if (challenge is null) return null;
 
         challenge.Title = title;

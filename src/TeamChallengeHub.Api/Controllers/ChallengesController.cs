@@ -192,6 +192,10 @@ public class ChallengesController : ControllerBase
         challenge.ProblemStatement,
         challenge.Status.ToString(),
         challenge.SubmittedByUserId,
+        // Every caller reaches this through a query that Includes the author, so
+        // the fallback is the nullable-navigation compiler contract rather than a
+        // reachable state. The integration tests are what keep it unreachable.
+        challenge.SubmittedByUser?.Name ?? string.Empty,
         challenge.CreatedAt,
         challenge.UpdatedAt,
         challenge.Options.Select(o => new SolutionOptionDto(o.Id, o.Text, o.IsSelected, o.CreatedAt)).ToList()

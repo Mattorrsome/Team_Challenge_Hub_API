@@ -611,4 +611,75 @@ public class ChallengesEndpointTests : IClassFixture<CustomWebApplicationFactory
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact]
+    public async Task GetById_returns_the_authors_display_name()
+    {
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
+
+        var create = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Named author", "Notes."));
+        create.EnsureSuccessStatusCode();
+        var created = await create.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        var response = await _client.GetAsync($"/api/challenges/{created!.Id}");
+        response.EnsureSuccessStatusCode();
+        var fetched = await response.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        // alex.kim is seeded user id 1, display name "Alex Kim".
+        Assert.Equal("Alex Kim", fetched!.SubmittedByName);
+    }
+
+    [Fact]
+    public async Task GetAll_returns_the_authors_display_name_on_each_item()
+    {
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
+
+        var create = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Named author in the list", "Notes."));
+        create.EnsureSuccessStatusCode();
+        var created = await create.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        var response = await _client.GetAsync("/api/challenges");
+        response.EnsureSuccessStatusCode();
+        var all = await response.Content.ReadFromJsonAsync<List<ChallengeDto>>();
+
+        var mine = all!.Single(c => c.Id == created!.Id);
+        Assert.Equal("Alex Kim", mine.SubmittedByName);
+    }
+
+    [Fact]
+    public async Task Update_returns_the_authors_display_name()
+    {
+        await AuthTestClient.SignInAsync(_client, AuthTestClient.AdminUsername);
+
+        var create = await _client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Author survives an update", "Notes."));
+        create.EnsureSuccessStatusCode();
+        var created = await create.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        var response = await _client.PutAsJsonAsync($"/api/challenges/{created!.Id}",
+            new UpdateChallengeRequest("Author survives an edited update", null));
+        response.EnsureSuccessStatusCode();
+        var updated = await response.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        Assert.Equal("Alex Kim", updated!.SubmittedByName);
+    }
+
+    [Fact]
+    public async Task GetById_on_another_users_challenge_names_that_user_not_the_caller()
+    {
+        // Owned by jordan.patel, then read as alex.kim — the case the frontend
+        // byline actually renders. A ToDto that fell back to the caller's own
+        // name would pass every other test in this file and fail this one.
+        var id = await CreateChallengeAsThen(
+            AuthTestClient.CollaboratorUsername, AuthTestClient.AdminUsername, "Someone else's");
+
+        var response = await _client.GetAsync($"/api/challenges/{id}");
+        response.EnsureSuccessStatusCode();
+        var fetched = await response.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        Assert.Equal("Jordan Patel", fetched!.SubmittedByName);
+        Assert.NotEqual("Alex Kim", fetched.SubmittedByName);
+    }
 }
