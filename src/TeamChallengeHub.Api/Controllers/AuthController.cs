@@ -43,7 +43,9 @@ public class AuthController : ControllerBase
         var account = new User
         {
             Username = username,
-            Name = username,
+            Name = string.IsNullOrWhiteSpace(request.Name)
+                ? DisplayNameFrom(username)
+                : request.Name.Trim(),
             Role = UserRole.Collaborator,
         };
         account.PasswordHash = _hasher.HashPassword(account, request.Password);
@@ -89,6 +91,19 @@ public class AuthController : ControllerBase
         var account = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId);
         return account is null ? Unauthorized() : Ok(ToDto(account));
     }
+
+    /// <summary>
+    /// Turns "casey.nolan" into "Casey Nolan". A challenge response publishes the
+    /// author's <see cref="User.Name"/> to every signed-in user, so storing the
+    /// sign-in handle verbatim would publish a harvestable list of login handles —
+    /// which is exactly what keeping Username off that endpoint is meant to prevent.
+    /// This is a fallback, not a substitute for a real name: clients that collect
+    /// one send it on the request.
+    /// </summary>
+    private static string DisplayNameFrom(string username) =>
+        string.Join(' ', username
+            .Split(new[] { '.', '_', '-' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
 
     private Task IssueSessionAsync(User account)
     {

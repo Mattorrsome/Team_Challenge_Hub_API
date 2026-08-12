@@ -75,3 +75,27 @@ options at most.
 include into its own round trip. Worth doing only if a trace shows the payload
 mattering — split queries trade one wide result for several round trips, so it is
 not a free win.
+
+## 3. Residual: a derived display name is still a function of the login handle
+
+**Severity:** Minor, accepted — raised by the frontend review as a cross-repo finding
+**Where:** `AuthController.SignUp` / `AuthController.DisplayNameFrom`
+
+`SignUp` used to set `Name = username`, so the byline this change added published
+the sign-in handle verbatim for every self-registered account — precisely the
+exposure the design's Security & Privacy section rules out. That is fixed:
+`SignUpRequest` now carries an optional `Name`, and when it is absent the server
+derives one ("casey.nolan" becomes "Casey Nolan").
+
+What remains: a derived name is still a reversible transformation of the handle,
+so it narrows rather than closes the gap for accounts that do not supply a name.
+
+**Why it stands:** closing it needs the sign-up form to collect a display name,
+which is a frontend change in the companion repo — the API half is deliberately
+backwards compatible so it could ship on its own. The seeded users are unaffected
+(they carry real names via `HasData`).
+
+**Fix sketch:** add a Display name field to the Angular sign-up form and pass it
+through `AuthService.signUp`; the API accepts it today and needs no further
+change. Until then, consider whether `GET /api/challenges/{id}` should be
+ownership-checked at all, which is the other end of the same trade.

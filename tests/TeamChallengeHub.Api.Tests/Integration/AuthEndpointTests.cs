@@ -77,6 +77,44 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task SignUp_uses_the_supplied_display_name_as_the_author_name()
+    {
+        var client = _factory.CreateClient();
+
+        var signUp = await client.PostAsJsonAsync("/api/auth/signup",
+            new SignUpRequest("robin.fields", "SuperSecret1", "Robin Fields"));
+        signUp.EnsureSuccessStatusCode();
+
+        var create = await client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Named by its author", "Notes."));
+        create.EnsureSuccessStatusCode();
+        var created = await create.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        Assert.Equal("Robin Fields", created!.SubmittedByName);
+    }
+
+    [Fact]
+    public async Task SignUp_without_a_display_name_never_publishes_the_login_handle()
+    {
+        // The byline goes to every signed-in user on an endpoint with no ownership
+        // check, so a Name that is verbatim the sign-in handle would publish a
+        // harvestable login handle — the exposure the design rules out.
+        var client = _factory.CreateClient();
+
+        var signUp = await client.PostAsJsonAsync("/api/auth/signup",
+            new SignUpRequest("casey.nolan", "SuperSecret1"));
+        signUp.EnsureSuccessStatusCode();
+
+        var create = await client.PostAsJsonAsync("/api/challenges",
+            new CreateChallengeRequest("Named by derivation", "Notes."));
+        create.EnsureSuccessStatusCode();
+        var created = await create.Content.ReadFromJsonAsync<ChallengeDto>();
+
+        Assert.Equal("Casey Nolan", created!.SubmittedByName);
+        Assert.NotEqual("casey.nolan", created.SubmittedByName);
+    }
+
+    [Fact]
     public async Task SignUp_with_a_taken_username_returns_400_with_a_field_error()
     {
         var client = _factory.CreateClient();
