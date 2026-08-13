@@ -1,8 +1,16 @@
 # Gap Analysis — Team Challenge Hub API
 
 Date: 2026-07-31
-Sources: `docs/specs/2026-07-27-backend-design.md`, `docs/superpowers/plans/2026-07-29-backend-api.md`
+Sources: the then-current backend spec and plan, since consolidated into
+`docs/specs/backend-design.md` and `docs/superpowers/plans/backend-plan.md`
+(2026-08-13). Line references below pointed at the pre-consolidation files and
+have been replaced with section names.
 Method: spec + plan read in full, cross-checked against `src/TeamChallengeHub.Api` and `tests/TeamChallengeHub.Api.Tests`.
+
+> **Historical record — closed 2026-07-31.** All four findings are resolved and
+> the code has moved on since (cookie auth replaced `X-User-Id`, ownership
+> checks and AI drafting landed). Read `docs/specs/backend-design.md` for
+> current truth; this file only records what that day's review found.
 
 ## Summary
 
@@ -42,7 +50,7 @@ Currently harmless: no Angular template or service reads `option.challengeId`. O
 
 ### F3 — Spec Scope says "CRUD" but the API Surface table defines no DELETE routes (Spec defect) — RESOLVED 2026-07-31
 
-`docs/specs/2026-07-27-backend-design.md:17` (Scope) claims "CRUD for challenges and solution options". The same spec's API Surface table (lines 92–103) defines no `DELETE` route for either resource. The implementation follows the table — there is no `DELETE /api/challenges/{id}` or `DELETE /api/challenges/{id}/options/{optionId}` in `Controllers/ChallengesController.cs`.
+The spec's Scope section claimed "CRUD for challenges and solution options". The same spec's API Surface table defined no `DELETE` route for either resource. The implementation follows the table — there is no `DELETE /api/challenges/{id}` or `DELETE /api/challenges/{id}/options/{optionId}` in `Controllers/ChallengesController.cs`.
 
 This is a spec self-contradiction, not a missed implementation task. Needs a product decision: either correct the Scope wording, or add delete to the table and implement it.
 
@@ -50,7 +58,7 @@ This is a spec self-contradiction, not a missed implementation task. Needs a pro
 
 ### F4 — Plan checkboxes never updated (Process) — RESOLVED 2026-07-31
 
-Every task in `docs/superpowers/plans/2026-07-29-backend-api.md` is still `- [ ]` across all 10 tasks, though the corresponding code, migration, and tests all exist and pass. Anyone reading the plan as the source of truth sees zero progress.
+Every task in the backend API plan (now Phase 1 of `docs/superpowers/plans/backend-plan.md`) is still `- [ ]` across all 10 tasks, though the corresponding code, migration, and tests all exist and pass. Anyone reading the plan as the source of truth sees zero progress.
 
 **Resolved 2026-07-31** via a status header rather than retroactive ticks — see T3 for why.
 
@@ -63,7 +71,7 @@ Every task in `docs/superpowers/plans/2026-07-29-backend-api.md` is still `- [ ]
 ### T1 — Decide delete-endpoint scope (blocks nothing; do first, it is a 5-minute call)
 
 - [x] Confirm whether delete was ever intended for challenges and solution options. **Decision: intended.** Scope's "CRUD" wording stands; the API Surface table was the incomplete side.
-- [x] ~~If **not intended**: edit `docs/specs/2026-07-27-backend-design.md:17`...~~ Not taken.
+- [x] ~~If **not intended**: edit the spec's Scope wording...~~ Not taken.
 - [x] If **intended**: add the two `DELETE` rows to the API Surface table, then implement per T2.
 
 ### T2 — Implement delete endpoints (only if T1 says intended)
@@ -77,7 +85,7 @@ Every task in `docs/superpowers/plans/2026-07-29-backend-api.md` is still `- [ ]
 
 ### T3 — Update plan tracking
 
-- [x] Added a status header to `docs/superpowers/plans/2026-07-29-backend-api.md` recording completion as of 2026-07-31 with 28/28 passing, plus the post-plan delete-endpoint addition. The ~60 per-step boxes are deliberately left unticked: the red-phase gates ("run test to verify it fails") and per-task commits cannot be reconstructed after the fact, and ticking them would record verification nobody observed. The header says so explicitly.
+- [x] Added a status header to the backend API plan recording completion as of 2026-07-31 with 28/28 passing, plus the post-plan delete-endpoint addition. The ~60 per-step boxes are deliberately left unticked: the red-phase gates ("run test to verify it fails") and per-task commits cannot be reconstructed after the fact, and ticking them would record verification nobody observed. The header says so explicitly.
 
 ---
 

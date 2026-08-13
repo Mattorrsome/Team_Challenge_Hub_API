@@ -8,7 +8,7 @@ public static class DbSeeder
 {
     /// <summary>
     /// Password given to the seeded demo users. Documented in
-    /// docs/specs/2026-08-03-auth-roles-backend.md — rotate before any
+    /// docs/specs/backend-design.md — rotate before any
     /// non-local deployment.
     /// </summary>
     public const string DefaultSeedPassword = "ChangeMe123!";
